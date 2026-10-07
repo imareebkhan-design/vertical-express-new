@@ -11,9 +11,9 @@
  * supplied — the fields that would carry one are `null`, and the components show
  * a truthful default until they are filled. See `docs/OWNER_INPUT_REQUIRED.md`.
  *
- * Imagery is editorial: illustrative scenes cropped from the unbranded login
- * artwork (provenance in docs/ASSET_PROVENANCE.md). It shows the kind of
- * material in a category, never a specific product, and carries no text.
+ * Imagery is editorial and generated (provenance in docs/ASSET_PROVENANCE.md):
+ * banner and trending scenes cropped from the unbranded login artwork, and one
+ * product picture per category. None shows a specific product or carries text.
  */
 
 export interface MerchImage {
@@ -63,41 +63,32 @@ const FINISH_SCENE: MerchImage = {
 };
 
 /**
- * Category slug → picture. A slug missing here is not an error: the tile falls
- * back to its tinted icon, which is the intended look for a category whose
- * picture has not been made yet. Only add a picture that shows that category.
+ * Category slug → picture: one generated, unbranded product picture per active
+ * category, all in one style (briefs: docs/CATEGORY_IMAGE_BRIEFS.md). It shows
+ * the kind of product in a category, never a specific listing. A slug missing
+ * here falls back to its icon.
  */
 export const CATEGORY_IMAGERY: Readonly<Record<string, MerchImage>> = {
-  cement: {
-    src: "/merchandising/categories/cement.webp",
-    alt: "Cement sacks stacked on a building site",
-    focal: "50% 55%",
-  },
-  tiling: {
-    src: "/merchandising/categories/tiling.webp",
-    alt: "Terrazzo and wood-effect tiles leaning against a wall",
-    focal: "50% 45%",
-  },
-  painting: {
-    src: "/merchandising/categories/painting.webp",
-    alt: "Open paint tin beside tile and wood samples",
-    focal: "50% 60%",
-  },
-  "plywood-mdf-hdhmr": {
-    src: "/merchandising/categories/plywood-mdf-hdhmr.webp",
-    alt: "Plywood and laminated board panels",
-    focal: "45% 50%",
-  },
-  "wires-mcb-distribution-boards": {
-    src: "/merchandising/categories/wires-mcb-distribution-boards.webp",
-    alt: "Coils of electrical wire",
-    focal: "50% 50%",
-  },
-  "sanitary-bath-fittings": {
-    src: "/merchandising/categories/sanitary-bath-fittings.webp",
-    alt: "Chrome bath taps and fittings",
-    focal: "50% 50%",
-  },
+  cement: { src: "/merchandising/categories/cement.webp", alt: "Cement sacks with a heap of cement and a trowel" },
+  tiling: { src: "/merchandising/categories/tiling.webp", alt: "Stack of floor tiles with a notched trowel and spacers" },
+  painting: { src: "/merchandising/categories/painting.webp", alt: "Paint bucket with a roller and brush" },
+  waterproofing: { src: "/merchandising/categories/waterproofing.webp", alt: "Bucket of waterproof coating, brush and mesh membrane" },
+  "plywood-mdf-hdhmr": { src: "/merchandising/categories/plywood-mdf-hdhmr.webp", alt: "Stack of plywood sheets and an MDF board" },
+  fevicol: { src: "/merchandising/categories/fevicol.webp", alt: "Adhesive tubs and a sealant gun" },
+  "wires-mcb-distribution-boards": { src: "/merchandising/categories/wires-mcb-distribution-boards.webp", alt: "Coils of electrical wire and a circuit breaker" },
+  "switches-sockets": { src: "/merchandising/categories/switches-sockets.webp", alt: "Modular switch plate and socket" },
+  "conduits-gi-boxes": { src: "/merchandising/categories/conduits-gi-boxes.webp", alt: "PVC conduit pipes and a steel junction box" },
+  lighting: { src: "/merchandising/categories/lighting.webp", alt: "LED panel light, batten and bulb" },
+  "ceiling-fans-exhaust": { src: "/merchandising/categories/ceiling-fans-exhaust.webp", alt: "Ceiling fan and exhaust fan" },
+  "home-appliances-power-backup": { src: "/merchandising/categories/home-appliances-power-backup.webp", alt: "Water heater, inverter and battery" },
+  "cpvc-pipes-overhead-tanks": { src: "/merchandising/categories/cpvc-pipes-overhead-tanks.webp", alt: "CPVC pipes and fittings with a water tank" },
+  "sanitary-bath-fittings": { src: "/merchandising/categories/sanitary-bath-fittings.webp", alt: "Wall-hung toilet, basin mixer and shower head" },
+  "kitchen-sinks-faucets": { src: "/merchandising/categories/kitchen-sinks-faucets.webp", alt: "Steel kitchen sink with a pull-out faucet" },
+  "hinges-channels-handles": { src: "/merchandising/categories/hinges-channels-handles.webp", alt: "Cabinet hinge, drawer channel and handles" },
+  "kitchen-systems-accessories": { src: "/merchandising/categories/kitchen-systems-accessories.webp", alt: "Pull-out kitchen basket and cutlery tray" },
+  "wardrobe-bed-fittings": { src: "/merchandising/categories/wardrobe-bed-fittings.webp", alt: "Hydraulic bed lift fittings and a wardrobe rail" },
+  "door-locks-hardware": { src: "/merchandising/categories/door-locks-hardware.webp", alt: "Mortise lock with lever handles and keys" },
+  "general-hardware-tools": { src: "/merchandising/categories/general-hardware-tools.webp", alt: "Tape measure, spirit level, hammer and screws" },
 };
 
 export function categoryImage(slug: string): MerchImage | null {
