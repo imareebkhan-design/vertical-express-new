@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { Navbar } from "@/components/sections/navbar";
-import { ServicesBanner, SERVICES_SITE_URL } from "@/components/sections/services-banner";
-import { DownloadsStrip } from "@/components/sections/downloads-strip";
+import { SERVICES_SITE_URL } from "@/components/sections/services-banner";
 import { Footer } from "@/components/sections/footer";
 
 export const metadata: Metadata = {
@@ -258,8 +257,6 @@ export default function ServicesPage() {
         </div>
 
         {/* Bottom Strips */}
-        <ServicesBanner />
-        <DownloadsStrip />
       </main>
       <Footer />
     </>

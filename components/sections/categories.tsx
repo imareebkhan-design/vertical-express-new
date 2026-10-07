@@ -2,26 +2,18 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { TOTAL_CATEGORIES } from "@/components/ui/product-panel";
 import { categoryImage } from "@/lib/merchandising/home";
 import { MerchPicture } from "@/components/merchandising/merch-picture";
 
 /**
- * A tile is a name, a slug and an icon. It used to carry its own product count
- * as a string — "23 products" under Cement, "148 products" under Tiling, "134
- * products" under Sanitary & bath — 879 across the twelve of them, against a
- * catalogue that holds 30 in those categories and 45 in total.
- *
- * It is the same claim as the "4,100 products" removed from the hero in
- * d86a85d, one component further down the same page, and it is the reason a
- * count does not belong in a component: nothing made it wrong, it was written
- * wrong and had no way of becoming right. The number now comes from the
- * database with the categories themselves.
+ * A tile is a name, a slug, a picture and an icon. The icon is what shows while
+ * a category has no picture yet, and underneath a picture that fails to load.
+ * No product count: a number under every tile is noise to a shopper, and it
+ * was once written in by hand and 20x wrong.
  */
 interface CategoryTile {
   name: string;
   slug: string;
-  theme: "civil" | "elec" | "plumb" | "furn";
   iconSvg: React.ReactNode;
 }
 
@@ -29,7 +21,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Cement",
     slug: "cement",
-    theme: "civil",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M6 3h12l2 6v12H4V9z" />
@@ -40,7 +31,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Tiling",
     slug: "tiling",
-    theme: "civil",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <rect x="3" y="3" width="8" height="8" rx="1" />
@@ -53,7 +43,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Painting",
     slug: "painting",
-    theme: "civil",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M19 11V4a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v7" />
@@ -64,7 +53,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Waterproofing",
     slug: "waterproofing",
-    theme: "civil",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
@@ -74,7 +62,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Plywood & MDF",
     slug: "plywood-mdf-hdhmr",
-    theme: "civil",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M3 7l9-4 9 4-9 4-9-4z" />
@@ -86,7 +73,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Adhesives",
     slug: "fevicol",
-    theme: "civil",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M10 2v4h4V2" />
@@ -97,7 +83,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Wires & MCB",
     slug: "wires-mcb-distribution-boards",
-    theme: "elec",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <rect x="4" y="4" width="16" height="16" rx="2" />
@@ -110,7 +95,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Switches",
     slug: "switches-sockets",
-    theme: "elec",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <rect x="5" y="3" width="14" height="18" rx="3" />
@@ -121,7 +105,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Lighting",
     slug: "lighting",
-    theme: "elec",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M9 18h6" />
@@ -133,7 +116,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Ceiling fans",
     slug: "ceiling-fans-exhaust",
-    theme: "elec",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="3" />
@@ -147,7 +129,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "CPVC & tanks",
     slug: "cpvc-pipes-overhead-tanks",
-    theme: "plumb",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M4 6h16v12H4z" />
@@ -159,7 +140,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   {
     name: "Sanitary & bath",
     slug: "sanitary-bath-fittings",
-    theme: "plumb",
     iconSvg: (
       <svg className="size-12 stroke-[1.4] fill-none stroke-current" viewBox="0 0 24 24">
         <path d="M4 12h16a1 1 0 0 1 1 1v2a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6v-2a1 1 0 0 1 1-1z" />
@@ -169,52 +149,34 @@ const CATEGORY_TILES: CategoryTile[] = [
   },
 ];
 
-const THEME_BG = {
-  civil: "var(--t-civil)",
-  elec: "var(--t-elec)",
-  plumb: "var(--t-plumb)",
-  furn: "var(--t-furn)",
-};
-
 /**
- * Tiles with a picture lead, so the first row reads as photographs and the
- * icon tiles follow together rather than alternating. Pictures come from
- * `CATEGORY_IMAGERY`; a tile without one keeps its tinted icon, which is also
- * what shows if a picture fails to load (the icon sits underneath it).
+ * Tiles with a picture lead, so the first row reads as photographs rather than
+ * alternating with icons. Pictures come from `CATEGORY_IMAGERY`.
  */
 const ORDERED_TILES = [...CATEGORY_TILES].sort(
   (a, b) => Number(categoryImage(b.slug) !== null) - Number(categoryImage(a.slug) !== null)
 );
 
-/** Published products per category slug, from `listCategories()`. */
-export type CategoryCounts = Record<string, number>;
-
-export function Categories({ counts }: { counts: CategoryCounts }) {
+export function Categories() {
   return (
     <section id="categories" className="pt-16">
       <div className="mx-auto max-w-[1200px] px-6">
         {/* Section Header */}
         <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-[28px]">
-              Shop by category
-            </h2>
-            <p className="mt-1.5 text-[13.5px] font-medium text-ink-700">
-              Four groups, {TOTAL_CATEGORIES} categories. Everything we hold in Srinagar.
-            </p>
-          </div>
+          <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-[28px]">
+            Shop by category
+          </h2>
 
           <Link
             href="/categories"
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper px-4 text-[12.5px] font-bold text-ink shadow-card hover:bg-hush transition-colors shrink-0"
           >
-            <span>All {TOTAL_CATEGORIES} categories</span>
+            <span>See all</span>
             <ChevronRight className="size-3.5" />
           </Link>
         </div>
 
-        {/* 6-Column Grid of Category Tiles */}
-        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {ORDERED_TILES.map((cat) => {
             const img = categoryImage(cat.slug);
             return (
@@ -223,26 +185,14 @@ export function Categories({ counts }: { counts: CategoryCounts }) {
                 href={`/category/${cat.slug}`}
                 className="group flex flex-col items-center no-underline"
               >
-                <div
-                  className="ve-cat-tile flex aspect-[4/3] w-full items-center justify-center rounded-[20px] text-ink-700"
-                  style={{ backgroundColor: THEME_BG[cat.theme] }}
-                >
+                <div className="ve-cat-tile flex aspect-square w-full items-center justify-center rounded-[20px] bg-chip-soft text-ink-500">
                   {cat.iconSvg}
                   {img ? (
                     <MerchPicture image={img} sizes="(max-width: 1023px) 33vw, 185px" fallback="transparent" />
                   ) : null}
                 </div>
-                <span className="mt-2.5 text-center text-[13.5px] font-bold leading-[17px] text-ink group-hover:text-brand-deep transition-colors">
+                <span className="mt-2 text-center text-[13.5px] font-bold leading-[17px] text-ink group-hover:text-brand-deep transition-colors">
                   {cat.name}
-                </span>
-                <span className="mt-0.5 text-center text-[11px] font-medium text-ink-500">
-                  {/* A category with nothing in it says so rather than "0 products",
-                      which reads as a broken tile rather than an empty shelf. */}
-                  {counts[cat.slug] === undefined
-                    ? "\u00a0"
-                    : counts[cat.slug] === 0
-                      ? "Nothing in stock"
-                      : `${counts[cat.slug]} product${counts[cat.slug] === 1 ? "" : "s"}`}
                 </span>
               </Link>
             );

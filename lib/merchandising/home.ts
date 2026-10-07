@@ -115,10 +115,9 @@ export const LAUNCH_BANNER: HeroBanner = {
   id: "launch",
   eyebrow: "Vertical Express launch offer",
   title: "Vertical Express is now launching in Srinagar",
-  body: "Building materials, delivered smarter. Explore launch offers across selected categories.",
+  body: "Building materials, delivered smarter.",
   offer: null,
-  primary: { label: "Browse materials", href: "/categories" },
-  secondary: { label: "How delivery works", href: "/how-we-work" },
+  primary: { label: "Shop now", href: "/categories" },
   visual: { kind: "photo", image: BUILD_SCENE },
 };
 
@@ -126,22 +125,20 @@ export const HERO_BANNERS: readonly HeroBanner[] = [
   LAUNCH_BANNER,
   {
     id: "interiors",
-    eyebrow: "Tiles · bath · interiors",
-    title: "Make every room your own",
-    body: "Tiles, paint, plywood and bath fittings for the finishing stage.",
+    eyebrow: "Interiors",
+    title: "Tiles, paint and bath fittings",
+    body: "Everything for the finishing stage.",
     offer: null,
     primary: { label: "Shop tiling", href: "/category/tiling" },
-    secondary: { label: "Bath fittings", href: "/category/sanitary-bath-fittings" },
     visual: { kind: "photo", image: FINISH_SCENE },
   },
   {
     id: "store",
-    eyebrow: "Held in our Srinagar store",
-    title: "Electricals, hardware and paint",
-    body: "Smaller goods go out from the store; heavy material travels by truck.",
+    eyebrow: "Electrical & hardware",
+    title: "Wiring, switches and tools",
+    body: "Wires, MCBs, switches and everyday hardware.",
     offer: null,
     primary: { label: "Shop electricals", href: "/category/wires-mcb-distribution-boards" },
-    secondary: { label: "Hardware & tools", href: "/category/general-hardware-tools" },
     visual: {
       kind: "collage",
       images: [
@@ -158,27 +155,24 @@ export const HERO_BANNERS: readonly HeroBanner[] = [
 export interface TrendingPick {
   id: string;
   title: string;
-  body: string;
   image: MerchImage;
   /** Real category slugs with a short label; the first is the card's main link. Inactive ones are dropped at render. */
   categories: { slug: string; label: string }[];
 }
 
 /**
- * "Trending in Srinagar" is CURATED. There is no analytics or ranking source
- * behind it yet, so it says so on screen and never claims a position ("#1",
- * "best-selling"). When real data exists, replace `source` and feed `picks`
- * from it — the component renders whatever list it is given.
+ * "Trending in Srinagar" is CURATED: there is no analytics or ranking source
+ * behind it yet, so it never claims a position ("#1", "best-selling"). When
+ * real data exists, replace `source` and feed `picks` from it — the component
+ * renders whatever list it is given.
  */
 export const TRENDING = {
   source: "curated" as "curated" | "analytics",
   title: "Trending in Srinagar",
-  subtitle: "Picked by our team for the work going on across the city this season.",
   picks: [
     {
       id: "new-build",
       title: "Starting a new build",
-      body: "Cement and waterproofing for the structure.",
       image: {
         src: "/merchandising/trending/new-build.webp",
         alt: "Illustrative site with cement sacks and bricks",
@@ -192,7 +186,6 @@ export const TRENDING = {
     {
       id: "floors-walls",
       title: "Floors & walls",
-      body: "Tiles for the floor, paint for the walls.",
       image: {
         src: "/merchandising/trending/floors-walls.webp",
         alt: "Terrazzo and wood-effect tiles",
@@ -206,7 +199,6 @@ export const TRENDING = {
     {
       id: "bath-kitchen",
       title: "Bath & kitchen",
-      body: "Taps, fittings, sinks and the pipes behind them.",
       image: {
         src: "/merchandising/trending/bath-kitchen.webp",
         alt: "Chrome taps and bath fittings",
@@ -221,7 +213,6 @@ export const TRENDING = {
     {
       id: "woodwork",
       title: "Woodwork",
-      body: "Boards and laminates, and the hardware that holds them.",
       image: {
         src: "/merchandising/trending/woodwork.webp",
         alt: "Wood and laminate panels beside a paint tin",
@@ -247,7 +238,7 @@ export interface DealOfTheDayConfig {
 }
 
 /**
- * The live Deal of the Day, or `null` for "Launch deal — coming soon".
+ * The live Deal of the Day, or `null` to leave the section off the page.
  *
  * OWNER INPUT: no deal has been approved, so this is null. Setting it to a
  * product shows that product at its real catalogue price; a struck-through MRP

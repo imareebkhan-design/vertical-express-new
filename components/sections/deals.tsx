@@ -14,32 +14,20 @@ export function Deals({ items }: { items: CatalogItem[] }) {
       <div className="mx-auto max-w-[1200px] px-6">
         {/* Section Header */}
         <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-[28px]">
-              Deals
-            </h2>
-            <p className="mt-1.5 text-[13.5px] font-medium text-ink-700">
-              {/* There is no `dealEndsAt` field anywhere in the schema — a
-                  specific end date here was never derived from data, and a
-                  hardcoded one goes stale the moment the calendar passes it
-                  (this one already claimed prices expired weeks ago while the
-                  same deals kept rendering). "While stock lasts" is the part
-                  that's actually true and doesn't expire on its own. */}
-              While stock lasts
-            </p>
-          </div>
+          <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-[28px]">
+            Deals
+          </h2>
 
           <Link
             href="/categories"
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper px-4 text-[12.5px] font-bold text-ink shadow-card hover:bg-hush transition-colors shrink-0"
           >
-            <span>Browse all categories</span>
+            <span>See all</span>
             <ChevronRight className="size-3.5" />
           </Link>
         </div>
 
-        {/* 4-Column Grid */}
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {items.slice(0, 4).map((item) => (
             <DealCard key={item.id} item={item} />
           ))}
@@ -133,12 +121,11 @@ function DealCard({ item }: { item: CatalogItem }) {
           <span className="text-[17px] font-bold text-ink">
             {formatINR(priceRupees)}
           </span>
-        </div>
-
-        <div className="mt-0.5 text-[11px] font-semibold text-ink-500">
-          {/* unitLabel already reads "per bag" / "per can" — prefixing another
-              "per" produced "per per can". */}
-          {item.unitLabel || "per unit"} · MRP {formatINR(compareAtRupees)}
+          {discountPercent > 0 && (
+            <span className="text-[12px] font-semibold text-ink-500 line-through">
+              {formatINR(compareAtRupees)}
+            </span>
+          )}
         </div>
 
         <div className="mt-2.5 pt-1">

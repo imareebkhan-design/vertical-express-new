@@ -93,7 +93,6 @@ export function ProductShowcase() {
           <button type="button" aria-label="Next scene" onClick={() => choose(active + 1)}><ChevronRight size={17} aria-hidden /></button>
         </div>
       </div>
-      <p className="ve-login-image-note">{active === 2 ? "Official tool photographs · catalogue preview" : "Illustrative material scene · explore the catalogue for product details"}</p>
     </section>
   );
 }

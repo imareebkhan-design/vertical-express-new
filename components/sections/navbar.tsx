@@ -259,13 +259,6 @@ export function Navbar() {
                 </Link>
 
                 <Link
-                  href="/downloads"
-                  className="inline-flex items-center text-[13.5px] font-bold tracking-[-0.01em] text-ink-700 hover:text-ink transition-colors"
-                >
-                  Downloads
-                </Link>
-
-                <Link
                   href="/services"
                   className="inline-flex items-center gap-1 text-[13.5px] font-bold tracking-[-0.01em] text-ink hover:text-ink-700 transition-colors"
                 >

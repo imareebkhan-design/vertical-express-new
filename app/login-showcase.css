@@ -22,7 +22,6 @@
 .ve-login-indicator { width: 5px; height: 5px; border-radius: 50%; background: #aaa292; }
 .ve-login-scene-select button[aria-pressed="true"] .ve-login-indicator { background: #725416; }
 .ve-login-transport button { width: 36px; display: grid; place-items: center; }
-.ve-login-image-note { margin: 4px 0 0; font-size: 10px; line-height: 1.4; color: #716c62; min-height: 14px; }
 .ve-login-editorial { background: #eeebe3; padding: 36px clamp(28px,4vw,64px); display: flex; flex-direction: column; gap: 30px; }
 .ve-login-brand-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
 .ve-login-city { font-size: 11px; color: #6b655a; letter-spacing: .12em; text-transform: uppercase; }
@@ -41,6 +40,5 @@
  .ve-login-scene-select button { padding: 0 8px; font-size: 11px; gap: 5px; }
  .ve-login-transport { gap: 0; }
  .ve-login-transport button { width: 32px; }
- .ve-login-image-note { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .ve-login-scene, .ve-login-carousel-bar button { transition: none; } }

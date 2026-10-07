@@ -1,61 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { CategoryGlyph } from "./category-glyph";
 import { lastOrderedLabel, type OrderAgainItem } from "@/lib/order-again";
 
 /**
- * What leads the phone-web home (W-07): the first-order card for somebody with
- * nothing to reorder, "Order again" for somebody with history — the app's rule
- * (`mobile/src/lib/first-run.ts`), keyed on order history and never on a guess
- * about whether somebody is new.
+ * What leads the phone-web home (W-07) for somebody with order history:
+ * "Order again" — the app's rule (`mobile/src/lib/first-run.ts`), keyed on
+ * order history and never on a guess about whether somebody is new.
  */
-
-/**
- * `HomeFirstRun`'s card, without its saved-list promise.
- *
- * The artboard says "Start your first list … Then reorder it in a tap next
- * time" and "your reorders, saved lists and what's running low … will lead
- * it". There is no saved-list model and the running-low estimate is
- * unconfirmed, so both were promises (W-07). What is true: what they order
- * leads this screen next time, as "Order again".
- */
-export function FirstOrderCard() {
-  return (
-    <div className="px-4 pt-4">
-      <div className="flex flex-col gap-3.5 rounded-[28px] bg-amber-soft p-5">
-        <div className="flex items-start justify-between gap-3.5">
-          <div className="flex-1">
-            <h2 className="text-[19px] font-bold leading-6 tracking-[-0.018em] text-ink">Start your first order</h2>
-            <p className="mt-[7px] text-[13px] font-medium leading-[18.5px] text-ink-700">
-              Put everything for one pour, one wiring phase or one room in your cart. Next time, it&apos;s here to
-              order again.
-            </p>
-          </div>
-          <CategoryGlyph name="clip" className="size-[52px] flex-none" />
-        </div>
-        <div className="flex gap-[9px]">
-          <Link
-            href="/categories"
-            className="flex h-11 flex-1 items-center justify-center rounded-full bg-ink text-[13.5px] font-bold tracking-[-0.01em] text-white no-underline"
-          >
-            Add materials
-          </Link>
-          <Link
-            href="/search"
-            className="flex h-11 items-center justify-center rounded-full bg-paper px-[13px] text-[12.5px] font-bold tracking-[-0.01em] text-ink no-underline shadow-card"
-          >
-            Browse first
-          </Link>
-        </div>
-      </div>
-      <p className="mt-[11px] px-1 text-[11px] font-semibold leading-[14px] text-ink-500">
-        This screen fills in as you order — what you&apos;ve ordered before will lead it.
-      </p>
-    </div>
-  );
-}
 
 interface OrderAgainRailProps {
   items: OrderAgainItem[];
@@ -115,24 +69,6 @@ export function OrderAgainRail({ items, totalOrders, onAdd }: OrderAgainRailProp
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * The artboard's bell. There is no notification system, and it used to open
- * `/account` (W-19). A control that goes somewhere unrelated is worse than one
- * that plainly does nothing, so it is drawn disabled, as in the app.
- */
-export function NotificationsBell() {
-  return (
-    <button
-      type="button"
-      disabled
-      aria-label="Notifications, not available yet"
-      className="flex size-[38px] flex-none items-center justify-center rounded-full bg-paper text-ink/40 opacity-55 shadow-card"
-    >
-      <Bell className="size-[19px]" strokeWidth={1.7} aria-hidden />
-    </button>
   );
 }
 

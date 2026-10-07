@@ -7,11 +7,9 @@ import type { CatalogItem, listRooms } from "@/lib/services/catalog";
 import type { Category } from "@/prisma/generated/client/client";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
 import { ShopByRoom } from "@/components/mobile/home/shop-by-room";
-import { QuantityHelpers } from "@/components/mobile/home/quantity-helpers";
 import { CategoryGlyph, type GlyphName } from "./category-glyph";
 import { formatPaise } from "@/lib/money";
-import { TOTAL_CATEGORIES } from "@/components/ui/product-panel";
-import { FirstOrderCard, HomeSearchPill, NotificationsBell, OrderAgainRail } from "@/components/mobile/home/home-lead";
+import { HomeSearchPill, OrderAgainRail } from "@/components/mobile/home/home-lead";
 import { useCart } from "@/hooks/use-cart";
 import { getMyHomeFacts, type MyHomeFacts } from "@/actions/home";
 import { HeroBanners } from "@/components/merchandising/hero-banners";
@@ -40,47 +38,22 @@ import type { DealProduct } from "@/lib/merchandising/deal";
  */
 
 /**
- * The eight entry categories, and their group tint.
- *
- * The artboard's eight, reordered so the six with a picture
- * (`CATEGORY_IMAGERY`) fill the first row and a half; Sanitary & bath replaces
- * Lighting because it has a picture and Lighting does not yet. The glyph stays
- * underneath each picture as its fallback.
+ * The eight entry categories. Each shows its `CATEGORY_IMAGERY` picture; the
+ * glyph underneath is what shows until a category has one, or if it fails.
  */
 const ENTRY_CATEGORIES: {
   label: string;
   slug: string;
   glyph: GlyphName;
-  tint: string;
 }[] = [
-  { label: "Cement", slug: "cement", glyph: "bag", tint: "var(--color-tint-civil)" },
-  { label: "Tiling", slug: "tiling", glyph: "tile", tint: "var(--color-tint-civil)" },
-  { label: "Painting", slug: "painting", glyph: "paint", tint: "var(--color-tint-civil)" },
-  { label: "Plywood", slug: "plywood-mdf-hdhmr", glyph: "ply", tint: "var(--color-tint-civil)" },
-  {
-    label: "Wires & MCB",
-    slug: "wires-mcb-distribution-boards",
-    glyph: "wire",
-    tint: "var(--color-tint-electrical)",
-  },
-  {
-    label: "Sanitary",
-    slug: "sanitary-bath-fittings",
-    glyph: "pipe",
-    tint: "var(--color-tint-plumbing)",
-  },
-  {
-    label: "CPVC & tanks",
-    slug: "cpvc-pipes-overhead-tanks",
-    glyph: "pipe",
-    tint: "var(--color-tint-plumbing)",
-  },
-  {
-    label: "Hardware",
-    slug: "general-hardware-tools",
-    glyph: "tools",
-    tint: "var(--color-tint-furniture)",
-  },
+  { label: "Cement", slug: "cement", glyph: "bag" },
+  { label: "Tiling", slug: "tiling", glyph: "tile" },
+  { label: "Painting", slug: "painting", glyph: "paint" },
+  { label: "Plywood", slug: "plywood-mdf-hdhmr", glyph: "ply" },
+  { label: "Wires & MCB", slug: "wires-mcb-distribution-boards", glyph: "wire" },
+  { label: "Sanitary", slug: "sanitary-bath-fittings", glyph: "pipe" },
+  { label: "CPVC & tanks", slug: "cpvc-pipes-overhead-tanks", glyph: "pipe" },
+  { label: "Hardware", slug: "general-hardware-tools", glyph: "tools" },
 ];
 
 /** A category inherits its L1 group's tint; it never picks its own. */
@@ -151,7 +124,7 @@ export function MobileHomeView({
       {/* Reserved safe area — the OS draws its status bar here. */}
       <div className="h-[59px] flex-none" />
 
-      {/* Site chip, search, notifications */}
+      {/* Site chip and search */}
       <div className="flex items-center gap-[9px] px-4 pt-1.5">
         <button
           type="button"
@@ -180,22 +153,14 @@ export function MobileHomeView({
         >
           <Search className="size-[19px]" strokeWidth={1.7} aria-hidden />
         </Link>
-        <NotificationsBell />
       </div>
 
-      {/* Greeting — grey lead-in, then ink */}
-      <div className="px-4 pt-[18px]">
-        {/* The artboard reads "Welcome, Bilal" — grey lead-in, then the name in
-            ink. This view has no user prop, and a fabricated name is worse than
-            a missing one, so the greeting stands alone in ink until the name is
-            available to pass in. */}
-        <h1 className="text-[23px] font-extrabold leading-7 tracking-[-0.022em] text-ink">
-          Welcome
-        </h1>
-      </div>
+      {/* No greeting: "Welcome" with no name said nothing. The page's h1 is
+          for screen readers; the banners lead visually. */}
+      <h1 className="sr-only">Vertical Express — building materials, Srinagar</h1>
 
       {/* Campaign banners (lib/merchandising/home.ts), above everything else. */}
-      <div className="px-4 pt-3.5">
+      <div className="px-4 pt-4">
         <HeroBanners compact />
       </div>
 
@@ -215,7 +180,7 @@ export function MobileHomeView({
       <div className="px-4 pt-5">
         <div className="flex items-baseline justify-between">
           <h2 className="text-[17px] font-bold leading-[21px] tracking-[-0.018em] text-ink">
-            Start with a category
+            Shop by category
           </h2>
           {/* 14px of text is too small a target (W-25); the padding makes it
               32px and the negative margin keeps the row where it was. */}
@@ -223,16 +188,13 @@ export function MobileHomeView({
             href="/categories"
             className="-mx-2 -my-[9px] inline-flex min-h-8 items-center px-2 text-[11px] font-bold leading-[14px] text-ink no-underline"
           >
-            All {TOTAL_CATEGORIES}
+            See all
           </Link>
         </div>
         <div className="mt-3 grid grid-cols-4 gap-2">
           {ENTRY_CATEGORIES.map((c) => (
             <Link key={c.slug} href={`/category/${c.slug}`} className="no-underline">
-              <div
-                className="ve-cat-tile flex h-[74px] w-full items-center justify-center rounded-[18px]"
-                style={{ backgroundColor: c.tint }}
-              >
+              <div className="ve-cat-tile flex aspect-square w-full items-center justify-center rounded-[18px] bg-chip-soft">
                 <CategoryGlyph name={c.glyph} className="size-8" />
                 {CATEGORY_IMAGERY[c.slug] ? (
                   <MerchPicture image={CATEGORY_IMAGERY[c.slug]} sizes="96px" fallback="transparent" />
@@ -250,8 +212,6 @@ export function MobileHomeView({
 
       <DealOfTheDay product={dealProduct} compact />
 
-      {!returning && <FirstOrderCard />}
-
       {/*
         The homeowner's entry point, above the trade taxonomy.
 
@@ -260,8 +220,6 @@ export function MobileHomeView({
         comes before the trade grid. A contractor scrolls straight past it.
       */}
       {!returning && <ShopByRoom rooms={rooms} />}
-
-      {!returning && <QuantityHelpers />}
 
       {/* Popular — real catalog data */}
       {!returning && popular.length > 0 && (

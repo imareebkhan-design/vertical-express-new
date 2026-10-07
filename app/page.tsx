@@ -39,19 +39,12 @@ export default async function Home() {
     DEAL_OF_THE_DAY ? getCatalogItem(DEAL_OF_THE_DAY.productSlug) : Promise.resolve(null),
   ]);
 
-  /* The category tiles advertise how much is in each one. They used to carry
-     the figure as a literal; it comes from the same query as the categories. */
-  const categoryCounts = Object.fromEntries(
-    categories.map((c) => [c.slug, c._count.products])
-  );
-
   return (
     <HomeSwitcher
       deals={deals}
       featured={popular}
       newArrivals={newestResult.items}
       categories={categories}
-      categoryCounts={categoryCounts}
       rooms={rooms}
       dealProduct={dealProduct}
     />

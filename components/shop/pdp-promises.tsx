@@ -1,21 +1,15 @@
 import React from "react";
-import { ShieldCheck, CalendarDays, RefreshCw, PackageOpen } from "lucide-react";
-import { PlaceholderValue } from "@/components/ui/placeholder-value";
+import { CalendarDays, RefreshCw, PackageOpen } from "lucide-react";
 import type { SpeedClass } from "@/components/ui/speed-chip";
 import { storageGuidanceFor } from "@/lib/storage-guidance";
 
 /**
- * The three promises under the buy box: genuineness, when it arrives, and what
- * happens if it turns up damaged.
+ * What happens after you buy: how it arrives, what to do if it turns up wrong,
+ * and — for the few categories that need it — how to store it.
  *
- * Every one rests on something not yet settled — the Batch model does not
- * exist, slot selection is not built, and the return window is unconfirmed.
- * That is not a reason to drop the card. The design shows all three and marks
- * the unsettled parts with the dotted amber underline; the artboard itself
- * prints "Return window and conditions to be confirmed" on the frame.
- *
- * So: state the promise, mark what is provisional, and never print a batch code
- * or a date that no record backs.
+ * Only what is true today is printed. Nothing unsettled (batch codes, delivery
+ * times, a return window) is shown as a promise or as a "to be confirmed" note;
+ * each line is added when the owner sets it.
  */
 export function PdpPromises({
   speed,
@@ -29,40 +23,23 @@ export function PdpPromises({
 
   return (
     <div className="mt-[18px] rounded-[22px] bg-paper px-5 py-1.5 shadow-card">
-      {/* The artboard titles this block "Delivery, returns and storage". It was
+      {/* Titled so the rows under the buy box read as one block. It was
           untitled, which left three rows floating under the buy box with
           nothing saying what they were collectively about. */}
       <p className="pt-3.5 text-[11px] font-extrabold uppercase tracking-[0.09em] text-ink-500">
-        Delivery, returns and storage
+        Delivery and returns
       </p>
       <Row
-        icon={<ShieldCheck className="size-[18px]" strokeWidth={1.7} aria-hidden />}
-        title="Batch codes"
-      >
-        <PlaceholderValue pending="the Batch model is not built, so no code is recorded yet">
-          Batch codes are not yet recorded against orders.
-        </PlaceholderValue>
-      </Row>
-
-      <div className="h-px bg-line" />
-
-      <Row
         icon={<CalendarDays className="size-[18px]" strokeWidth={1.7} aria-hidden />}
-        title={speed === "scheduled" ? "Delivered by truck, to your gate" : "Out from the Srinagar store"}
+        title={speed === "scheduled" ? "Delivered by truck, to your gate" : "From our Srinagar store"}
       >
         {speed === "scheduled" ? (
           <>
-            Heavy material travels by truck and is unloaded at the gate. Tell us about
-            stairs or a narrow lane in your site&rsquo;s access note — it is the line the
-            driver reads before setting off.{" "}
-            {/* The heading used to read "Delivered on a slot you choose" over
-                this line — a choice the customer does not have (no Slot model). */}
-            <PlaceholderValue pending="slot selection is not built; windows unconfirmed by ops">
-              No delivery time is set for truck loads yet.
-            </PlaceholderValue>
+            Unloaded at the gate. Mention stairs or a narrow lane in your site&rsquo;s access
+            note.
           </>
         ) : (
-          <>Small goods are held in Srinagar and go out ahead of the truck.</>
+          <>Small items go out separately from truck loads.</>
         )}
       </Row>
 
@@ -72,10 +49,7 @@ export function PdpPromises({
         icon={<RefreshCw className="size-[18px]" strokeWidth={1.7} aria-hidden />}
         title="Replacement for damage or wrong goods"
       >
-        Report it at delivery.{" "}
-        <PlaceholderValue pending="return policy unconfirmed — owner">
-          Return window and conditions to be confirmed.
-        </PlaceholderValue>
+        Report it at delivery.
       </Row>
 
       {/* Absent for most categories on purpose — see lib/storage-guidance.ts.
