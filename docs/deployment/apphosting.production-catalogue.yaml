@@ -1,0 +1,101 @@
+# Standalone ve-production catalogue configuration. Do not deploy until DATABASE_URL, TLS, backup and migrations are verified.
+# Copy as apphosting.yaml in an isolated production upload; do not layer over the staging configuration.
+runConfig:
+  cpu: 1
+  memoryMiB: 1024
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 80
+env:
+  - variable: COMMERCE_MODE
+    value: catalogue
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: "https://verticalexpress.in"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_PRODUCT_IMAGE_BASE
+    value: "https://storage.googleapis.com/ve-staging-product-images"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: "AIzaSyBz0IZomwSDsVHeP77QeyhTkFlP9IoeX4s"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: "vertical-express.firebaseapp.com"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: "vertical-express"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: "vertical-express.firebasestorage.app"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "202621320146"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:202621320146:web:374d07c2f69069db04e60b"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: VE_DEPLOY_ENV
+    value: production
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: DATABASE_URL
+    secret: production-database-url
+
+  - variable: FB_ADMIN_PROJECT_ID
+    value: "vertical-express"
+    availability:
+      - RUNTIME
+  - variable: FB_ADMIN_CLIENT_EMAIL
+    secret: firebase-client-email
+    availability:
+      - RUNTIME
+  - variable: FB_ADMIN_PRIVATE_KEY
+    secret: firebase-private-key
+    availability:
+      - RUNTIME
+  - variable: CRON_SECRET
+    secret: production-cron-secret
+    availability:
+      - RUNTIME
+  - variable: GOOGLE_GEOCODING_API_KEY
+    secret: google-geocoding-api-key
+    availability:
+      - RUNTIME
+  - variable: GOOGLE_PLACES_API_KEY
+    secret: google-places-api-key
+    availability:
+      - RUNTIME
+  - variable: GOOGLE_ROUTES_API_KEY
+    secret: google-routes-api-key
+    availability:
+      - RUNTIME
+  - variable: NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY
+    secret: google-maps-browser-key-production
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: ADMIN_EMAILS
+    secret: admin-emails
+    availability:
+      - RUNTIME
