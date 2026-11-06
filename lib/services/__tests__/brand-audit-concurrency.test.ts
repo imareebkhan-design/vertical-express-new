@@ -19,6 +19,10 @@ import { assignProductBrand, editBrand, setBrandActive } from "@/lib/services/ad
 const tag = randomUUID().slice(0, 8);
 const actor = { id: randomUUID() };
 const brandIds: string[] = [];
+/* A disposable draft product. Never a seeded one: a brand change correctly
+   revokes the product's identity and commercial approvals (database
+   triggers), which would leave a shared seeded product unsellable for every
+   later test. */
 let product: { id: string; brandId: string };
 
 async function makeBrand(suffix: string) {
@@ -50,13 +54,17 @@ function holdLock(sql: "brands" | "products", id: string, change: (tx: Parameter
 }
 
 before(async () => {
-  const p = await db.product.findFirstOrThrow({ select: { id: true, brandId: true } });
-  product = p;
+  const home = await makeBrand("home");
+  const category = await db.category.findFirstOrThrow({ select: { id: true } });
+  product = await db.product.create({
+    data: { status: "draft", title: `ZZZ lock product ${tag}`, slug: `zzz-lock-product-${tag}`, categoryId: category.id, brandId: home.id },
+    select: { id: true, brandId: true },
+  });
 });
 
 after(async () => {
-  await db.product.update({ where: { id: product.id }, data: { brandId: product.brandId } });
   await db.auditLog.deleteMany({ where: { actorId: actor.id } });
+  if (product) await db.product.delete({ where: { id: product.id } });
   await db.brand.deleteMany({ where: { id: { in: brandIds } } });
 });
 
