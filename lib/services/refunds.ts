@@ -160,10 +160,26 @@ export async function requestRefund(
         action: "payment.refund_requested",
         entityType: "payment",
         entityId: params.paymentId,
-        /* What was still owed on the payment before this claim, so the row
-           shows the money moving, not only the request. */
-        before: { refundablePaise: eligible.remainingPaise },
-        after: { refundId: row.id, refundablePaise: 0, amountPaise: eligible.remainingPaise, basis: eligible.basis, reason, by: params.actorEmail },
+        /* A REQUEST, NOT A REFUND. No money has moved when this row is
+           written: Razorpay has not yet accepted anything, and it may refuse.
+           `unrefundedPaise` (payment amount minus PROCESSED refunds) is the
+           same before and after, because only `payment.refund_processed`
+           changes it. `requestedPaise` is what this claim asks Razorpay for.
+           The gateway's answer is a later row: refund_processed,
+           refund_pending, refund_refused, refund_failed or
+           refund_not_at_gateway. */
+        before: { unrefundedPaise: eligible.remainingPaise, refundStatus: null },
+        after: {
+          refundId: row.id,
+          refundStatus: "requested",
+          gatewayConfirmed: false,
+          requestedPaise: eligible.remainingPaise,
+          unrefundedPaise: eligible.remainingPaise,
+          amountPaise: eligible.remainingPaise,
+          basis: eligible.basis,
+          reason,
+          by: params.actorEmail,
+        },
       });
       return {
         ok: true as const,

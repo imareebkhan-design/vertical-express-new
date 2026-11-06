@@ -315,3 +315,30 @@ test("which gateway errors are definite refusals", () => {
   assert.equal(isDefiniteRefusal(new Error("RAZORPAY_REFUND_NOT_ACCEPTED:unknown")), false);
   assert.equal(isDefiniteRefusal(Object.assign(new Error("aborted"), { name: "TimeoutError" })), false);
 });
+
+/* PR #38 review item 2: a refund REQUEST must never read as money refunded.
+   The requested row records the claim and leaves the unrefunded amount alone;
+   only the gateway's answer, in a later row, says what happened. */
+for (const [label, answer, expected] of [
+  ["processed", accepted("processed"), "payment.refund_processed"],
+  ["pending", accepted("pending"), "payment.refund_pending"],
+  ["refused", () => { throw new Error("RAZORPAY_REFUND_FAILED:400"); }, "payment.refund_refused"],
+] as const) {
+  test(`the refund-requested audit row claims no money moved; the gateway's answer (${label}) follows it`, async () => {
+    const { payments, amount } = await makeOrder();
+    const out = await requestRefund({ paymentId: payments[0].id, reason: REASON, ...ADMIN }, gateway(answer));
+    assert.equal(out.ok, label !== "refused");
+    const rows = await db.auditLog.findMany({ where: { entityId: payments[0].id }, orderBy: { createdAt: "asc" } });
+    assert.deepEqual(rows.map((r) => r.action), ["payment.refund_requested", expected]);
+    const requested = rows[0];
+    assert.deepEqual(requested.before, { unrefundedPaise: amount, refundStatus: null });
+    const after = requested.after as Record<string, unknown>;
+    assert.equal(after.refundStatus, "requested");
+    assert.equal(after.gatewayConfirmed, false);
+    assert.equal(after.requestedPaise, amount);
+    assert.equal(after.unrefundedPaise, amount, "a request alone refunds nothing");
+    assert.ok(!("refundablePaise" in after), "no field that reads as a settled balance");
+    const payment = await db.payment.findUniqueOrThrow({ where: { id: payments[0].id } });
+    assert.equal(payment.status, label === "processed" ? "refunded" : "captured");
+  });
+}

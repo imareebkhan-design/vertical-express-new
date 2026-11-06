@@ -2,10 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { getAdminUser } from "@/lib/services/admin/authz";
 import { log } from "@/lib/observability";
-import { recordAudit } from "@/lib/services/audit";
+import { assignProductBrand, createBrand, editBrand, setBrandActive } from "@/lib/services/admin/brands";
 import { type ActionResult, fail, succeed } from "@/lib/validators";
 
 /**
@@ -66,33 +65,15 @@ export async function adminSaveBrand(input: unknown): Promise<ActionResult<null>
   const { name, slug, isActive, originalSlug } = parsed.data;
 
   if (originalSlug) {
-    const existing = await db.brand.findUnique({
-      where: { slug: originalSlug },
-      select: { id: true, slug: true, name: true, isActive: true },
-    });
-    if (!existing) return fail("NOT_FOUND", "That brand no longer exists");
-
-    try {
-      /* The audit row shares the edit's transaction (ISS-015): a brand's name
-         is what every one of its product pages claims to be. */
-      await db.$transaction(async (tx) => {
-        await tx.brand.update({
-          where: { slug: originalSlug },
-          data: { name, slug, isActive },
-        });
-        await recordAudit(tx, {
-          actorType: "admin",
-          actorId: admin.id,
-          action: "brand.edited",
-          entityType: "brand",
-          entityId: existing.id,
-          before: { name: existing.name, slug: existing.slug, isActive: existing.isActive },
-          after: { name, slug, isActive },
-        });
-      });
-    } catch {
-      return fail("CONFLICT", "Another brand already uses that name or slug");
+    /* The audit row shares the edit's transaction and its `before` is read
+       under a row lock in that transaction (ISS-015, lib/services/admin/brands.ts). */
+    const r = await editBrand({ id: admin.id }, { originalSlug, name, slug, isActive });
+    if (!r.ok) {
+      return r.code === "NOT_FOUND"
+        ? fail("NOT_FOUND", "That brand no longer exists")
+        : fail("CONFLICT", "Another brand already uses that name or slug");
     }
+    const existing = r.value.before;
 
     /* A slug change breaks every catalogue URL filtered by this brand, and a
        name change rewrites what every one of its product pages claims to be.
@@ -109,23 +90,10 @@ export async function adminSaveBrand(input: unknown): Promise<ActionResult<null>
       },
     });
   } else {
-    try {
-      await db.$transaction(async (tx) => {
-        const created = await tx.brand.create({ data: { slug, name, isActive }, select: { id: true } });
-        await recordAudit(tx, {
-          actorType: "admin",
-          actorId: admin.id,
-          action: "brand.created",
-          entityType: "brand",
-          entityId: created.id,
-          after: { name, slug, isActive },
-        });
-      });
-    } catch {
-      /* Both name and slug are unique. Either collision means the brand is
-         already here — which is a thing to say, not a thing to overwrite. */
-      return fail("CONFLICT", "A brand with that name or slug already exists");
-    }
+    const r = await createBrand({ id: admin.id }, { name, slug, isActive });
+    /* Both name and slug are unique. Either collision means the brand is
+       already here — which is a thing to say, not a thing to overwrite. */
+    if (!r.ok) return fail("CONFLICT", "A brand with that name or slug already exists");
 
     log("INFO", {
       service: "catalog",
@@ -151,24 +119,11 @@ export async function adminSetBrandActive(slug: string, isActive: boolean): Prom
   const admin = await getAdminUser();
   if (!admin) return fail("FORBIDDEN", "Admin access required");
 
-  const existing = await db.brand.findUnique({ where: { slug }, select: { id: true, isActive: true } });
-  if (!existing) return fail("NOT_FOUND", "That brand no longer exists");
-  if (existing.isActive === isActive) return succeed(null);
-
   /* Retiring a brand removes all of its products from the storefront, so it is
-     audited with the change, in one transaction. */
-  await db.$transaction(async (tx) => {
-    await tx.brand.update({ where: { slug }, data: { isActive } });
-    await recordAudit(tx, {
-      actorType: "admin",
-      actorId: admin.id,
-      action: isActive ? "brand.restored" : "brand.retired",
-      entityType: "brand",
-      entityId: existing.id,
-      before: { isActive: existing.isActive },
-      after: { isActive },
-    });
-  });
+     audited with the change, in one transaction, from a locked preimage. */
+  const r = await setBrandActive({ id: admin.id }, slug, isActive);
+  if (!r.ok) return fail("NOT_FOUND", "That brand no longer exists");
+  if (!r.value.changed) return succeed(null);
   revalidatePath("/admin/brands");
   revalidatePath("/", "layout");
   return succeed(null);
@@ -204,26 +159,11 @@ export async function adminAssignProductBrand(input: unknown): Promise<ActionRes
 
   const { productId, brandId } = parsed.data;
 
-  const [product, brand] = await Promise.all([
-    db.product.findUnique({ where: { id: productId }, select: { id: true, brandId: true, title: true } }),
-    db.brand.findUnique({ where: { id: brandId }, select: { id: true, name: true } }),
-  ]);
-  if (!product) return fail("NOT_FOUND", "Product not found");
-  if (!brand) return fail("NOT_FOUND", "Brand not found");
-  if (product.brandId === brandId) return succeed(null);
-
-  await db.$transaction(async (tx) => {
-    await tx.product.update({ where: { id: productId }, data: { brandId } });
-    await recordAudit(tx, {
-      actorType: "admin",
-      actorId: admin.id,
-      action: "product.brand_assigned",
-      entityType: "product",
-      entityId: productId,
-      before: { brandId: product.brandId },
-      after: { brandId, brandName: brand.name },
-    });
-  });
+  const r = await assignProductBrand({ id: admin.id }, productId, brandId);
+  if (!r.ok) return fail("NOT_FOUND", r.code === "PRODUCT_NOT_FOUND" ? "Product not found" : "Brand not found");
+  if (!r.value.changed) return succeed(null);
+  const brand = { name: r.value.brandName };
+  const product = { brandId: r.value.fromBrandId };
 
   /* A brand change is a change to what the product claims to be, so it leaves a
      trail. The previous brand is recorded because "it used to say something

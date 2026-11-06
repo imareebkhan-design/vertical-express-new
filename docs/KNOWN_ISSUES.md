@@ -1242,6 +1242,25 @@ gained a `before`. `admin-audit-coverage.test.ts` fails if any mutating admin ac
 cannot reach `recordAudit`. Staff role changes remain uncovered because there are no
 roles yet (ISS-027).
 
+**Update 7 Nov 2026 (PR #38 review items 1 and 2).**
+- *Brand preimages under concurrency.* The three brand actions read `before` outside
+  the write transaction, so two operators editing one brand (or reassigning one product)
+  close together produced a row whose `before` described an already-overwritten value.
+  The writes moved to `lib/services/admin/brands.ts`, which locks the row
+  (`SELECT … FOR UPDATE`; the target brand of a reassignment `FOR SHARE`) inside the
+  transaction that writes it and audits; a retire/restore that a concurrent request
+  already applied now writes nothing. `brand-audit-concurrency.test.ts` holds a
+  competing lock and fails (3 of 4) without the locks.
+- *Refund requested is not refund processed.* `payment.refund_requested` wrote
+  `after.refundablePaise: 0`, which read as fully refunded before Razorpay accepted
+  anything. The row now records `refundStatus: "requested"`, `gatewayConfirmed: false`,
+  `requestedPaise`, and `unrefundedPaise` unchanged before and after; only the
+  gateway's later row (`refund_processed`, `_pending`, `_refused`, `_failed`,
+  `_not_at_gateway`) says what happened. Covered in `refunds.test.ts` for processed,
+  pending and refused. Earlier `refund_requested` rows written by the unmerged branch
+  only exist in test/staging databases; none in production (no refunds are possible in
+  catalogue mode).
+
 **Owner input required.** No.
 
 ---
