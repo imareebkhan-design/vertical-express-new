@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { adminAssignProductBrand } from "@/actions/brands";
+import { brandOptionsFor, type BrandOption } from "@/lib/brand-options";
 
 /**
  * Assigning a product to a brand, one product at a time.
@@ -17,14 +18,17 @@ import { adminAssignProductBrand } from "@/actions/brands";
  */
 export function ProductBrandSelect({
   productId,
-  currentBrandId,
+  currentBrand,
   brands,
 }: {
   productId: string;
-  currentBrandId: string;
-  brands: { id: string; name: string }[];
+  /** The product's assigned brand, which may since have been hidden (issue #103). */
+  currentBrand: { id: string; name: string; isActive: boolean };
+  /** Active brands only. */
+  brands: BrandOption[];
 }) {
-  const [value, setValue] = useState(currentBrandId);
+  const [value, setValue] = useState(currentBrand.id);
+  const options = brandOptionsFor(brands, currentBrand);
   const [pending, start] = useTransition();
   const [state, setState] = useState<"idle" | "saved" | "error">("idle");
 
@@ -52,7 +56,7 @@ export function ProductBrandSelect({
         aria-label="Brand"
         className="h-8 max-w-[160px] rounded-field bg-chip-soft px-2.5 text-[12px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-50"
       >
-        {brands.map((b) => (
+        {options.map((b) => (
           <option key={b.id} value={b.id}>
             {b.name}
           </option>
