@@ -271,7 +271,7 @@ export async function adminListProducts(page = 1, perPage = 30, filters: AdminPr
     skip: (served - 1) * size,
     take: size,
     include: {
-      brand: { select: { id: true, name: true } },
+      brand: { select: { id: true, name: true, isActive: true } },
       category: { select: { name: true } },
       variants: { where: { isDefault: true }, take: 1, include: { inventory: true } },
     },

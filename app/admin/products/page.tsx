@@ -29,7 +29,8 @@ export default async function AdminProducts({
     adminListProducts(query.page, PRODUCTS_PER_PAGE, query),
     /* Only active brands are offered — an inactive one is retired, and
        assigning a product to it would hide the product from the storefront by
-       a side door. */
+       a side door. A row's own hidden brand is added back by the select
+       (lib/brand-options.ts, issue #103). */
     db.brand.findMany({
       where: { isActive: true },
       orderBy: { name: "asc" },
@@ -172,7 +173,7 @@ export default async function AdminProducts({
                   <td className="px-3 py-3">
                     <ProductBrandSelect
                       productId={p.id}
-                      currentBrandId={p.brand.id}
+                      currentBrand={p.brand}
                       brands={brands}
                     />
                   </td>

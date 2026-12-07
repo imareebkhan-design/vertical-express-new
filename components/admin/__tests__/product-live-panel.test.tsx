@@ -80,7 +80,8 @@ test("stock records for every pack go in one call", async () => {
 test("after Publish changes the status, Save in the editor sends the new status and keeps other unsaved edits", async () => {
   const { render, screen, fireEvent, act } = RTL;
   const product = {
-    id: "p1", title: "OPC 53", slug: "opc", status: "draft", brandId: "b1", categoryName: "Cement", categoryGroup: "civil",
+    id: "p1", title: "OPC 53", slug: "opc", status: "draft", brandId: "b1", currentBrand: { id: "b1", name: "BuildPro", isActive: true },
+    categoryName: "Cement", categoryGroup: "civil",
     categoryIsBulk: true, deliverySpeed: "scheduled", hsn: "2523", gstRatePct: 28, variants: [],
   };
   const brands = [{ id: "b1", name: "BuildPro" }];

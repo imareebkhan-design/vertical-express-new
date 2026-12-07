@@ -197,6 +197,7 @@ export default async function AdminProductPage({
           slug: product.slug,
           status: product.status,
           brandId: product.brandId,
+          currentBrand: { id: product.brandId, name: product.brand.name, isActive: product.brand.isActive },
           categoryName: product.category.name,
           categoryGroup: product.category.group,
           categoryIsBulk: product.category.isBulk,

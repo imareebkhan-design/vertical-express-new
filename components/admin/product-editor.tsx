@@ -7,6 +7,7 @@ import { adminSaveProduct, adminSetVariantPrice } from "@/actions/products";
 import { OpsTable } from "@/components/admin/ops-table";
 import { VariantPriceRow } from "@/components/admin/variant-price-row";
 import { PlaceholderValue } from "@/components/ui/placeholder-value";
+import { brandOptionsFor, type BrandOption } from "@/lib/brand-options";
 
 /**
  * The product editor — artboard 10.
@@ -28,6 +29,8 @@ type Product = {
   slug: string;
   status: string;
   brandId: string;
+  /** The assigned brand, which may since have been hidden (issue #103). */
+  currentBrand: { id: string; name: string; isActive: boolean };
   categoryName: string;
   categoryGroup: string;
   categoryIsBulk: boolean;
@@ -57,8 +60,10 @@ export function ProductEditor({
   brands,
 }: {
   product: Product;
-  brands: { id: string; name: string }[];
+  /** Active brands only. */
+  brands: BrandOption[];
 }) {
+  const brandOptions = brandOptionsFor(brands, product.currentBrand);
   const [form, setForm] = useState({
     title: product.title,
     slug: product.slug,
@@ -138,7 +143,7 @@ export function ProductEditor({
         </Field>
         <Field label="Brand">
           <select value={form.brandId} onChange={(e) => set("brandId")(e.target.value)} className={field}>
-            {brands.map((b) => (
+            {brandOptions.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
               </option>
