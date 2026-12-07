@@ -1,4 +1,5 @@
 import "server-only";
+import { enqueueOrderConfirmation } from "@/lib/services/order-emails";
 import { Prisma } from "@/prisma/generated/client/client";
 import { db } from "@/lib/db";
 import { SERVICEABLE_WHERE } from "@/lib/serviceable-where";
@@ -550,6 +551,8 @@ export async function placeOrder(params: {
         },
       });
 
+      if (created.status === "confirmed") await enqueueOrderConfirmation(tx, created.id);
+
       /* Spend the coupon inside the same transaction as the order.
        *
        * resolveCoupon() decided this coupon was usable, but that check and this
@@ -782,6 +785,15 @@ export async function settleCapturedPayment(params: {
   };
 
   const outcome = await db.$transaction(async (tx): Promise<SettleOutcome> => {
+    // Serialize capture identities per order, then with refund writers on the
+    // payment. NO KEY UPDATE permits refund rows' FK checks on this order.
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR NO KEY UPDATE`;
+    await tx.$queryRaw`SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE`;
+    const prior = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, select: { status: true, gatewayPaymentId: true } });
+    if (prior.status === "refunded" && (!gatewayPaymentId || prior.gatewayPaymentId === gatewayPaymentId)) {
+      const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
+      return isDeadOrder(order.status) ? "late_already_recorded" : "already_confirmed";
+    }
     const moved = await tx.order.updateMany({
       where: { id: orderId, status: "pending_payment" },
       data: { status: "confirmed" },
@@ -796,13 +808,14 @@ export async function settleCapturedPayment(params: {
           note: note ?? (source === "webhook" ? "Razorpay webhook: payment captured" : "Payment verified"),
         },
       });
+      await enqueueOrderConfirmation(tx, orderId);
       return "confirmed";
     }
 
     const current = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
     /* First writer wins: a payment already `captured` keeps its payment id. */
     const first = await tx.payment.updateMany({
-      where: { id: paymentId, status: { not: "captured" } },
+      where: { id: paymentId, status: { notIn: ["captured", "refunded"] } },
       data: captured,
     });
 
@@ -818,9 +831,8 @@ export async function settleCapturedPayment(params: {
         select: { gateway: true, gatewayPaymentId: true },
       });
       if (existing.gatewayPaymentId && existing.gatewayPaymentId !== gatewayPaymentId) {
-        await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
         const known = await tx.payment.findFirst({
-          where: { orderId, gatewayPaymentId, status: "captured" },
+          where: { orderId, gatewayPaymentId, status: { in: ["captured", "refunded"] } },
           select: { id: true },
         });
         if (known) return isDeadOrder(current.status) ? "late_already_recorded" : "already_confirmed";
