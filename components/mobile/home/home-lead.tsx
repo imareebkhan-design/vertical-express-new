@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import Link from "next/link";
-import { Bell, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { CategoryGlyph } from "./category-glyph";
 import { lastOrderedLabel, type OrderAgainItem } from "@/lib/order-again";
 
@@ -120,24 +120,6 @@ export function OrderAgainRail({ items, totalOrders, onAdd }: OrderAgainRailProp
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * The artboard's bell. There is no notification system, and it used to open
- * `/account` (W-19). A control that goes somewhere unrelated is worse than one
- * that plainly does nothing, so it is drawn disabled, as in the app.
- */
-export function NotificationsBell() {
-  return (
-    <button
-      type="button"
-      disabled
-      aria-label="Notifications, not available yet"
-      className="flex size-[38px] flex-none items-center justify-center rounded-full bg-paper text-ink/40 opacity-55 shadow-card"
-    >
-      <Bell className="size-[19px]" strokeWidth={1.7} aria-hidden />
-    </button>
   );
 }
 

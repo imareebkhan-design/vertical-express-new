@@ -2,7 +2,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FirstOrderCard, HomeSearchPill, NotificationsBell, OrderAgainRail } from "@/components/mobile/home/home-lead";
+import { FirstOrderCard, HomeSearchPill, OrderAgainRail } from "@/components/mobile/home/home-lead";
 import { QuantityHelpers } from "@/components/mobile/home/quantity-helpers";
 import { CategoryNavProvider } from "@/components/shop/category-nav-provider";
 import type { OrderAgainItem } from "@/lib/order-again";
@@ -42,13 +42,6 @@ test("W-07: the first-run card promises no saved list", () => {
   assert.doesNotMatch(text, /running low/i);
   assert.match(text, /order again/);
   assert.equal(screen.getByRole("link", { name: "Add materials" }).getAttribute("href"), "/categories");
-});
-
-test("W-19: the bell goes nowhere — disabled, not a link to an unrelated page", () => {
-  render(<NotificationsBell />);
-  const bell = screen.getByRole("button", { name: "Notifications, not available yet" }) as HTMLButtonElement;
-  assert.equal(bell.disabled, true);
-  assert.equal(screen.queryByRole("link"), null);
 });
 
 test("W-20: the estimator strip does not claim to calculate; each card says where it goes", () => {
