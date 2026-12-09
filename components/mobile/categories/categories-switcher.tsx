@@ -108,7 +108,7 @@ export function CategoriesSwitcher({ directory }: { directory: DirectoryGroup[] 
               key={group.key}
               id={group.key}
               aria-labelledby={`all-${group.key}`}
-              className="ve-reveal mx-auto max-w-[1200px] scroll-mt-24 px-6"
+              className="mx-auto max-w-[1200px] scroll-mt-24 px-6"
             >
               <h2 id={`all-${group.key}`} className="mb-5 flex items-baseline gap-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">
                 <span aria-hidden className="size-3 flex-none self-center rounded-full" style={{ background: group.tint }} />

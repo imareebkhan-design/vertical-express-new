@@ -162,10 +162,6 @@
   .ve-hero-slide[data-active="true"] .ve-hero-copy > :nth-child(3) { animation-delay: .14s; }
   .ve-hero-slide[data-active="true"] .ve-hero-copy > :nth-child(n+4) { animation-delay: .21s; }
 
-  /* Sections fade up as they scroll in — browsers without scroll timelines simply show them. */
-  @supports (animation-timeline: view()) {
-    .ve-reveal { animation: ve-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
-  }
 }
 @keyframes ve-hero-settle { from { transform: scale(1.04); } to { transform: scale(1); } }
 @keyframes ve-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }

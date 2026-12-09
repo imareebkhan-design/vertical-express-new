@@ -21,7 +21,7 @@ export function Categories({ directory }: { directory: DirectoryGroup[] }) {
   if (directory.length === 0) return null;
 
   return (
-    <section id="categories" aria-labelledby="categories-title" className="ve-reveal pt-14">
+    <section id="categories" aria-labelledby="categories-title" className="pt-14">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex items-end justify-between gap-4">
           <h2 id="categories-title" className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-[28px]">

@@ -13,7 +13,7 @@ import { formatPaise } from "@/lib/money";
 import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-panel";
 import { CategoryTile } from "@/components/categories/category-tile";
 import type { DirectoryGroup } from "@/lib/category-directory";
-import { HomeSearchPill, NotificationsBell, OrderAgainRail } from "@/components/mobile/home/home-lead";
+import { HomeSearchPill, OrderAgainRail } from "@/components/mobile/home/home-lead";
 import { useCart } from "@/hooks/use-cart";
 import { getMyHomeFacts, type MyHomeFacts } from "@/actions/home";
 import { HeroBanners } from "@/components/merchandising/hero-banners";
@@ -125,7 +125,6 @@ export function MobileHomeView({
         >
           <Search className="size-[19px]" strokeWidth={1.7} aria-hidden />
         </Link>
-        <NotificationsBell />
       </div>
 
       {/* The page heading, for assistive tech; the banners carry the message. */}
