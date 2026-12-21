@@ -8,7 +8,6 @@ import { Plus, Star, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 import type { CatalogItem } from "@/lib/services/catalog";
 import { formatPaise, discountPercent, struckMrpPaise } from "@/lib/money";
-import { addToCart } from "@/actions/cart";
 import { toggleWishlist } from "@/actions/wishlist";
 import { useCart } from "@/hooks/use-cart";
 import { triggerHaptic } from "@/lib/native/haptics";
@@ -24,7 +23,7 @@ interface MobileProductCardProps {
 }
 
 export function MobileProductCard({ item }: MobileProductCardProps) {
-  const { summary, refresh, wishlistIds, setWishlisted, updateItem, removeItem } = useCart();
+  const { summary, refresh, wishlistIds, setWishlisted, addItem, updateItem, removeItem } = useCart();
   const [isPending, startTransition] = useTransition();
   const [, startWishlist] = useTransition();
   const orderingOpen = useOrderingOpen();
@@ -47,9 +46,10 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
 
     triggerHaptic("medium");
 
+    /* Through the cart provider, not the server action directly (P0-11b; see
+       mobile-product-view.tsx). */
     startTransition(async () => {
-      await addToCart({ variantId: sellable.variantId, qty: 1 });
-      await refresh();
+      await addItem(sellable.variantId, 1, item.title);
     });
   };
 
