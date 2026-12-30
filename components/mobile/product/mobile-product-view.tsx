@@ -20,7 +20,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { ProductDetail, CatalogItem } from "@/lib/services/catalog";
 import { formatPaise, discountPercent, struckMrpPaise } from "@/lib/money";
 import { useCart } from "@/hooks/use-cart";
-import { addToCart } from "@/actions/cart";
 import { toggleWishlist } from "@/actions/wishlist";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { cn } from "@/lib/utils";
@@ -48,7 +47,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
   const goBack = useBackOr(`/category/${product.categorySlug}`);
 
   // Cart & Wishlist hooks
-  const { summary, refresh, wishlistIds, setWishlisted, updateItem, removeItem } = useCart();
+  const { summary, refresh, wishlistIds, setWishlisted, addItem, updateItem, removeItem } = useCart();
   const [isPending, startTransition] = useTransition();
   const [, startWishlist] = useTransition();
   const orderingOpen = useOrderingOpen();
@@ -167,9 +166,14 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
     if (isPending || !selectedVariant) return;
     triggerHaptic("medium");
 
+    /* Through the cart provider, not the server action directly: the provider
+       counts the write, shows it at once, applies the add's own answer and
+       rolls back on failure. Called directly, the add was invisible until a
+       second, queued cart read came back — leave the page in that window and
+       the cart looked as if the item was never added (P0-11b). */
+    const variantId = selectedVariant.id;
     startTransition(async () => {
-      await addToCart({ variantId: selectedVariant.id, qty: 1 });
-      await refresh();
+      await addItem(variantId, 1, product.title);
     });
   };
 

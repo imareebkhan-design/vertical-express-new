@@ -194,6 +194,41 @@ test("a customer reads their own order's tracking; anyone else gets 404", async 
   assert.equal(JSON.stringify(ready.body).includes("phone"), false, "no phone numbers in the customer's tracking");
 });
 
+/* F1: an address with no map pin has no destination. The /api/v1 response is
+   what the mobile app and the web panel decide on: it must say so (destination
+   null), still carry the rider, and never carry a route or ETA — not one from
+   Google, and not one made up. `liveTrackingView` turns that into "Arrival time
+   unavailable" instead of an indefinite "ETA updating". */
+test("an order with no map pin: destination null, rider shown, no route asked for or served", async () => {
+  const s = await scratchOrder({ driverId: driverOne, destination: false });
+  await handleDriverStart(req("POST", "d1"), s.shipmentId, verify);
+  const t0 = new Date();
+  await handleDriverLocation(req("POST", "d1", ping(t0)), s.shipmentId, verify, t0);
+
+  let calls = 0;
+  const route = async (): Promise<RouteResult> => {
+    calls++;
+    return { distanceM: 3200, durationS: 610, polyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@" };
+  };
+  const res = await json(
+    await handleOrderTracking(req("GET", "owner"), s.orderNo, { verify, tracking: { route, routesEnabled: true }, now: t0 })
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.destination, null, "no pin, no destination");
+  assert.equal(res.body.data.shipments[0].phase, "live");
+  assert.ok(res.body.data.shipments[0].driver, "the rider is still shown");
+  assert.equal(res.body.data.shipments[0].route, null, "no route without a destination");
+  assert.equal(calls, 0, "Google is not asked for a route to nowhere");
+
+  const pinned = await scratchOrder({ driverId: driverOne });
+  await handleDriverStart(req("POST", "d1"), pinned.shipmentId, verify);
+  await handleDriverLocation(req("POST", "d1", ping(t0)), pinned.shipmentId, verify, t0);
+  const p = await getOrderTracking({ kind: "customer", userId: ownerId }, pinned.orderNo, t0, { route, routesEnabled: true });
+  assert.deepEqual(p?.destination, DEST, "a pinned order is unchanged");
+  assert.equal(p?.shipments[0].route?.etaMinutes, 11);
+  assert.equal(calls, 1);
+});
+
 test("route: computed once, reused inside the interval, absent on failure, never from a stale fix", async () => {
   const s = await scratchOrder({ driverId: driverOne });
   await handleDriverStart(req("POST", "d1"), s.shipmentId, verify);
