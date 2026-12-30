@@ -15,7 +15,7 @@
  * null and the row is simply absent. An absent row costs a customer nothing; a
  * wrong one costs them a slab.
  *
- * Keyed by category slug, matching CATEGORY_TAX_CONFIGS. Adding a category here
+ * Keyed by category slug. Adding a category here
  * should mean somebody knows the material, not that the list looked short.
  */
 export interface StorageGuidance {

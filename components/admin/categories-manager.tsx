@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/validators";
+import { CategoryTaxForm, type SetCategoryTax } from "@/components/admin/category-tax-form";
 
 export type CategoryGroupKey = "civil_interiors" | "furniture_hardware" | "electrical" | "plumbing_bath" | "tools" | "other";
 
@@ -25,7 +26,10 @@ export interface CategoryRow {
   seoDescription: string | null;
   productCount: number;
   visibleCount: number;
-  hasTaxMapping: boolean;
+  /** What checkout charges; null until set, and nothing in the category can be sold. */
+  tax: { hsn: string; ratePct: number } | null;
+  /** Null: the values came with the software and nobody has confirmed them here. */
+  taxConfirmed: { by: string; at: string } | null;
 }
 
 export type SaveCategory = (input: {
@@ -40,7 +44,7 @@ export type SaveCategory = (input: {
   existingSlug?: string;
 }) => Promise<ActionResult<{ created: boolean }>>;
 
-type Draft = Omit<CategoryRow, "productCount" | "visibleCount" | "hasTaxMapping" | "description" | "seoTitle" | "seoDescription"> & {
+type Draft = Omit<CategoryRow, "productCount" | "visibleCount" | "tax" | "taxConfirmed" | "description" | "seoTitle" | "seoDescription"> & {
   description: string;
   seoTitle: string;
   seoDescription: string;
@@ -53,21 +57,24 @@ const slugOf = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^
 /**
  * Categories: add one, rename it, describe it, order it, switch it off.
  *
- * The slug is fixed once a category exists — checkout tax and the department
- * directory are keyed by it. A new category sells nothing until its HSN/GST is
- * confirmed and added (the "No tax mapping" note), but can be browsed.
+ * The slug is fixed once a category exists — the department directory is keyed
+ * by it. A new category sells nothing until its HSN/GST is set (its own form,
+ * because changing it withdraws price approvals), but can be browsed.
  * Switching a category off hides its products from the shop without changing
  * them; switching it back restores them.
  */
-export function CategoriesManager({ categories, save }: { categories: CategoryRow[]; save: SaveCategory }) {
+export function CategoriesManager({ categories, save, setTax }: { categories: CategoryRow[]; save: SaveCategory; setTax: SetCategoryTax }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
   const [slugTouched, setSlugTouched] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [taxFor, setTaxFor] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const editingRow = editing ? categories.find((c) => c.slug === editing) : null;
+  const taxRow = taxFor ? categories.find((c) => c.slug === taxFor) : null;
+  const showingUntaxed = draft.name.trim() !== "" && draft.isActive && !editingRow?.tax && !(editingRow?.isActive ?? false);
   const switchingOff = editingRow && editingRow.isActive && !draft.isActive && editingRow.visibleCount > 0;
 
   const begin = (c: CategoryRow) => {
@@ -195,6 +202,11 @@ export function CategoriesManager({ categories, save }: { categories: CategoryRo
             until it is switched back on. Their own settings are not changed.
           </p>
         )}
+        {showingUntaxed && (
+          <p className="mt-2 rounded-field bg-ops-warn-tint p-2 text-[12px] font-semibold text-ops-warn">
+            This category has no HSN and GST rate. It will appear in the shop, but nothing in it can be sold until they are set.
+          </p>
+        )}
         {message && (
           <p role={message.ok ? "status" : "alert"} className={"mt-2 text-[12px] font-bold " + (message.ok ? "text-success" : "text-danger")}>
             {message.text}
@@ -211,6 +223,8 @@ export function CategoriesManager({ categories, save }: { categories: CategoryRo
           )}
         </div>
       </form>
+
+      {taxRow && <CategoryTaxForm key={taxRow.slug} category={taxRow} setTax={setTax} onClose={() => setTaxFor(null)} />}
 
       <div className="overflow-x-auto rounded-panel bg-white p-4 shadow-card">
         <table className="w-full min-w-[720px] text-[12.5px]">
@@ -235,7 +249,26 @@ export function CategoriesManager({ categories, save }: { categories: CategoryRo
                 <td className="px-3 py-2">{GROUP_LABELS[c.group]}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{c.productCount}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{c.visibleCount}</td>
-                <td className="px-3 py-2">{c.hasTaxMapping ? "HSN/GST set" : <span className="text-ops-warn">No tax mapping — cannot sell</span>}</td>
+                <td className="px-3 py-2">
+                  {c.tax ? (
+                    <>
+                      <p className="tabular-nums">HSN {c.tax.hsn}, {c.tax.ratePct}%</p>
+                      <p className={"text-[11px] " + (c.taxConfirmed ? "text-ink-500" : "font-bold text-ops-warn")}>
+                        {c.taxConfirmed ? `${c.taxConfirmed.by}, ${c.taxConfirmed.at}` : "Not confirmed yet"}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-ops-warn">Not set, cannot sell</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setTaxFor(c.slug)}
+                    aria-label={`${c.tax ? "Change or confirm" : "Set"} tax for ${c.name}`}
+                    className="text-[12px] font-bold text-ink underline"
+                  >
+                    {c.tax ? "Change or confirm" : "Set tax"}
+                  </button>
+                </td>
                 <td className="px-3 py-2">{c.isActive ? "Shown" : <span className="text-ink-500">Off</span>}</td>
                 <td className="px-3 py-2 text-right">
                   <button type="button" onClick={() => begin(c)} className="text-[12px] font-bold text-ink underline">

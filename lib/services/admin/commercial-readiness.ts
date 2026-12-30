@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { DbClient } from "@/lib/services/audit";
 import { productReadinessWhere } from "@/lib/catalog-policy";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { categoryTax } from "@/lib/services/tax";
 import { priceProblem } from "./variant-pricing";
 
 const text = z.string().trim().min(1);
@@ -41,7 +41,7 @@ export async function validateCommercialReadiness(client: DbClient, productId: s
     const r = review.data;
     if (r.unitLabel !== p.unitLabel) issues.push("Unit/pack review does not match the product");
     if (r.deliverySpeed !== p.deliverySpeed) issues.push("Delivery classification has not been confirmed for this product");
-    const tax = CATEGORY_TAX_CONFIGS[p.category.slug];
+    const tax = categoryTax(p.category);
     if (!tax || tax.hsn !== r.hsn || tax.ratePct !== r.gstRatePct) issues.push("Owner tax review does not match an explicit checkout tax mapping");
     const reviewedSkus = new Set(r.variants.map(v => v.sku));
     if (reviewedSkus.size !== r.variants.length || reviewedSkus.size !== p.variants.length || p.variants.some(v => !reviewedSkus.has(v.sku))) {

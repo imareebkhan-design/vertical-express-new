@@ -373,3 +373,22 @@ change; no product row is written.
 ## Pending Razorpay Checkout attempts
 
 Migration `20261120090000_pending_checkout_attempts` adds `payments.callback_payment_ids`, a text array with an empty default. For an unsettled payment, the backend remembers each signed Checkout payment ID before it asks Razorpay about capture. Before offering another payment, it checks that Razorpay accounts for every remembered attempt and reports each as failed. A matching capture settles through the existing order transaction. Apply the migration before starting the new application version.
+
+## Category HSN and GST (migration `20261230120000_category_tax`, 30 Dec 2026, P1-14 / ISS-105)
+
+`categories.hsn_code` (text) and `categories.gst_rate_bps` (integer, basis points: 1800 is 18%), both null until
+confirmed. CHECK `categories_tax_complete`: both or neither; HSN of 4, 6 or 8 digits; rate 0 to 4000. The migration
+copies the 19 mappings that were in `lib/services/tax.ts`, unchanged. That confirms none of them (ISS-086).
+
+- Null means nothing in the category can be sold: the publish gate, the cart and checkout refuse it. There is no
+  fallback rate on an order.
+- Written only by `setCategoryTax`, which locks the row, clears `products.commercial_review` for the whole category
+  when the values change, and writes `catalogue.category_tax_set` to `audit_logs` with who confirmed it.
+- `order_items.gst_rate` and `hsn_code` are snapshots and are never rewritten.
+
+**Order:** apply the migration BEFORE deploying the code. The new code selects these columns on every category read,
+so without them the shop's pages fail.
+
+**Rollback:** code first; the columns may stay (earlier code ignores them). Earlier code goes back to its own table, so
+products approved at a rate changed since would be refused by the cart until approved again. The audit rows keep the values
+if the columns are dropped.

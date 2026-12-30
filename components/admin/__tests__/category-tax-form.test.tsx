@@ -1,0 +1,49 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { CategoryTaxForm, type SetCategoryTax } from "@/components/admin/category-tax-form";
+
+afterEach(cleanup);
+
+const cement = { slug: "cement", name: "Cement", tax: { hsn: "2523", ratePct: 28 } };
+type Input = Parameters<SetCategoryTax>[0];
+
+function open(reply: (i: Input) => Awaited<ReturnType<SetCategoryTax>>, category: React.ComponentProps<typeof CategoryTaxForm>["category"] = cement) {
+  const calls: Input[] = [];
+  render(<CategoryTaxForm category={category} setTax={async (i) => { calls.push(i); return reply(i); }} onClose={() => {}} />);
+  return calls;
+}
+const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+test("a change that withdraws approvals is shown, then saved only on a second press", async () => {
+  const calls = open((i) =>
+    i.acceptWithdrawals >= 3
+      ? { ok: true, data: { changed: true, reviewsWithdrawn: 3 } }
+      : { ok: false, error: { code: "CONFLICT", message: "This change withdraws price approvals", metadata: { reviews: 3 } } }
+  );
+  type(/gst rate/i, "18");
+  type(/confirmed by/i, "R. Bhat, 2 Jan");
+  fireEvent.click(screen.getByRole("button", { name: "Save tax" }));
+  assert.match((await screen.findByRole("alert")).textContent ?? "", /3 products have prices approved.*Nothing has been saved yet/);
+  fireEvent.click(screen.getByRole("button", { name: "Save and withdraw 3 approvals" }));
+  assert.match((await screen.findByRole("status")).textContent ?? "", /Approve the price of 3 products again/);
+  assert.deepEqual(calls.map((c) => [c.ratePct, c.acceptWithdrawals]), [["18", 0], ["18", 3]]);
+});
+
+test("editing after the warning takes back the acceptance", async () => {
+  const calls = open(() => ({ ok: false, error: { code: "CONFLICT", message: "x", metadata: { reviews: 2 } } }));
+  type(/confirmed by/i, "R. Bhat");
+  fireEvent.click(screen.getByRole("button", { name: "Save tax" }));
+  await screen.findByRole("alert");
+  type(/gst rate/i, "12");
+  assert.equal(screen.queryByRole("alert"), null);
+  fireEvent.click(screen.getByRole("button", { name: "Save tax" }));
+  await screen.findByRole("alert");
+  assert.deepEqual(calls.map((c) => c.acceptWithdrawals), [0, 0]);
+});
+
+test("a category with no tax opens blank: no rate is suggested", () => {
+  open(() => ({ ok: true, data: { changed: true, reviewsWithdrawn: 0 } }), { slug: "plywood", name: "Plywood", tax: null });
+  assert.equal((screen.getByLabelText(/hsn code/i) as HTMLInputElement).value, "");
+  assert.equal((screen.getByLabelText(/gst rate/i) as HTMLInputElement).value, "");
+});

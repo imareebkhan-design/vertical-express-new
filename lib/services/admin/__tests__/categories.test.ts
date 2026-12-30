@@ -48,7 +48,7 @@ test("a category is created, trimmed, audited, and listed without a tax mapping"
   const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: r.id, action: "catalogue.category_created" } });
   assert.equal((audit.after as { by?: string }).by, ACTOR.email);
   const listed = (await adminListCategories()).find((c) => c.slug === s);
-  assert.equal(listed?.hasTaxMapping, false, "a new category has no HSN/GST until one is confirmed");
+  assert.equal(listed?.tax, null, "a new category has no HSN/GST until one is confirmed");
 });
 
 test("names and slugs are unique; a name differing only in case is the same name", async () => {

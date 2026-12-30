@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { ProductEditor } from "@/components/admin/product-editor";
 import { getAdminUser } from "@/lib/services/admin/authz";
 import { ATTESTED_IMAGE_LICENCES } from "@/lib/catalog-policy";
@@ -64,7 +64,7 @@ export default async function AdminProductPage({
         identityApprovedAt: true,
         identityApprovalReason: true,
         brand: { select: { name: true, isActive: true } },
-        category: { select: { slug: true, name: true, group: true, isBulk: true, isActive: true } },
+        category: { select: { slug: true, name: true, group: true, isBulk: true, isActive: true, ...CATEGORY_TAX_SELECT } },
         images: {
           orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
           select: { id: true, url: true, alt: true, isPrimary: true, identityApproved: true, approvalStatus: true, licence: true, sha256: true },
@@ -105,7 +105,7 @@ export default async function AdminProductPage({
 
   /* Tax is read, never written, from the category's owner-confirmed config —
      see the note the editor renders alongside it. */
-  const tax = CATEGORY_TAX_CONFIGS[product.category.slug] ?? null;
+  const tax = categoryTax(product.category);
 
   /* The offer as stored, the review on file, and what the server says still
      stops a sale — the same check the cart and checkout run. */

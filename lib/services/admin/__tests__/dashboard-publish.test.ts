@@ -12,7 +12,7 @@ import { currentOffer, recordCommercialReview } from "@/lib/services/admin/comme
 import { setProductStatus } from "@/lib/services/admin/product-status";
 import { sellableReasons } from "@/lib/services/admin/publish-guard";
 import { validateCommercialReadiness } from "@/lib/services/admin/commercial-readiness";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { SEED_CATEGORY_TAX } from "@/prisma/seed-category-tax";
 import { explainProducts } from "@/lib/services/catalog-state";
 import { liveSteps, uncoveredReasons } from "@/lib/product-live";
 
@@ -51,7 +51,7 @@ test("a product added from the dashboard reaches the storefront through dashboar
   const actor = { id: userId, email: "owner@example.test" };
   const [brand, category, warehouse] = await Promise.all([
     db.brand.findFirstOrThrow({ where: { isActive: true }, select: { id: true } }),
-    db.category.findFirstOrThrow({ where: { isActive: true, slug: { in: Object.keys(CATEGORY_TAX_CONFIGS) } }, select: { id: true, name: true } }),
+    db.category.findFirstOrThrow({ where: { isActive: true, slug: { in: Object.keys(SEED_CATEGORY_TAX) } }, select: { id: true, name: true } }),
     db.warehouse.findFirstOrThrow({ where: { isActive: true }, select: { id: true } }),
   ]);
 

@@ -28,8 +28,8 @@ import { JK_PINCODE } from "@/lib/pincode";
  *
  * WHAT IS DELIBERATELY NOT A COLUMN
  *
- *   GST rate and HSN — derived from the category via CATEGORY_TAX_CONFIGS in
- *   lib/services/tax.ts, which is owner-confirmed. A per-row column would let a
+ *   GST rate and HSN — derived from the category, set at
+ *   Admin → Categories. A per-row column would let a
  *   typo contradict it, and the price here is GST-inclusive anyway.
  *
  *   slug and sku — derived from the title. Nobody should have to invent a URL

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { recordAudit, type DbClient } from "@/lib/services/audit";
 import { sellableReasons } from "@/lib/services/admin/publish-guard";
 import type { DeliverySpeed, ProductStatus } from "@/prisma/generated/client/client";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { attributeConfigFor } from "@/lib/catalog-attributes";
 
 /**
@@ -237,7 +237,7 @@ export async function listingFormOptions() {
        hidden (catalogIdentityWhere), so choosing one publishes nothing. */
     db.category.findMany({
       orderBy: [{ isActive: "desc" }, { group: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, slug: true, group: true, isBulk: true, isActive: true },
+      select: { id: true, name: true, slug: true, group: true, isBulk: true, isActive: true, ...CATEGORY_TAX_SELECT },
     }),
     db.warehouse.findMany({
       where: { isActive: true },
@@ -252,8 +252,8 @@ export async function listingFormOptions() {
   return {
     brands,
     warehouses,
-    categories: categories.map((c) => {
-      const tax = CATEGORY_TAX_CONFIGS[c.slug];
+    categories: categories.map(({ hsnCode, gstRateBps, ...c }) => {
+      const tax = categoryTax({ hsnCode, gstRateBps });
       return {
         ...c,
         hsn: tax?.hsn ?? null,
