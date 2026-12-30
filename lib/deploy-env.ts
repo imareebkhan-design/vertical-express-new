@@ -63,6 +63,11 @@ export function deployEnvProblem(env: Env = process.env): string | null {
   const declared = env.VE_DEPLOY_ENV;
   if (!declared) return "VE_DEPLOY_ENV is not set; a deployed backend then applies production catalogue rules";
   if (!(DEPLOY_ENVS as readonly string[]).includes(declared)) return `VE_DEPLOY_ENV="${declared}" is not one of ${DEPLOY_ENVS.join(", ")}`;
+  if (env.COMMERCE_MODE && !["catalogue", "transactional"].includes(env.COMMERCE_MODE)) return "Invalid COMMERCE_MODE";
+  if ((declared === "production" || env.PAYMENT_GATEWAY === "razorpay-live") && !env.COMMERCE_MODE) {
+    return "COMMERCE_MODE is required for production or live payments";
+  }
+  if (declared === "production" && env.COMMERCE_MODE === "catalogue" && !env.PAYMENT_GATEWAY) return null;
   if (declared === "production" && env.PAYMENT_GATEWAY !== "razorpay-live") return "VE_DEPLOY_ENV=production but PAYMENT_GATEWAY is not razorpay-live";
   if (declared === "staging" && !consistentStagingPayments(env)) return "VE_DEPLOY_ENV=staging but payments are not a consistent test setup (razorpay-test, ALLOW_TEST_GATEWAY=1, rzp_test_ key)";
   if (declared === "development" && env.NODE_ENV === "production") return "VE_DEPLOY_ENV=development on a NODE_ENV=production server";

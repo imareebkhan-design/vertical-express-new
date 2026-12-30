@@ -4699,3 +4699,11 @@ It runs in two phases, because Firebase is outside the database transaction; the
 API contract for the app: `docs/ACCOUNT_DELETION.md`.
 
 **Still open:** the privacy policy's retention period is still "[to be confirmed with our accountant]". The deletion page says records are kept "as tax law requires", which matches the policy but names no period.
+
+## 30 December 2026 · Release integration candidate
+Explicit COMMERCE_MODE is required for declared production or live payments.
+Catalogue preflight accepts an absent gateway. Verify deployed configuration
+and the handling of historical settlements before activation. Scheduled tasks
+now expose separate results. Actual alert delivery, queue age monitoring and
+the phone-only customer notification channel remain unverified. See the
+scheduler outcome checks in DEPLOY_FIREBASE.md. No production rollout performed.

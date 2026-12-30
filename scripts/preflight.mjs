@@ -123,11 +123,12 @@ const hasDbUrl = must(
 /* The gateway rules live in lib/services/payments.ts; this mirrors them rather
    than importing, because importing pulls in `server-only`. If they drift, the
    boot assertion is the one that is right. */
-const gateway = (process.env.PAYMENT_GATEWAY ?? "").trim();
+const gateway = process.env.PAYMENT_GATEWAY ?? "";
+const catalogueOnly = process.env.COMMERCE_MODE === "catalogue" && !gateway;
 must(
-  `PAYMENT_GATEWAY is a valid gateway${gateway ? ` ("${gateway}")` : ""}`,
-  ["dummy", "razorpay-test", "razorpay-live"].includes(gateway),
-  'Set PAYMENT_GATEWAY to one of: dummy, razorpay-test, razorpay-live. Production must be "razorpay-live".'
+  "PAYMENT_GATEWAY is valid for the selected commerce mode",
+  catalogueOnly || ["dummy", "razorpay-test", "razorpay-live"].includes(gateway),
+  'Set PAYMENT_GATEWAY to one of: dummy, razorpay-test, razorpay-live. Paid production requires "razorpay-live". Catalogue may omit the gateway.'
 );
 
 if (gateway === "razorpay-live") {
@@ -138,11 +139,11 @@ if (gateway === "razorpay-live") {
       `Set ${key} in Vercel. Production refuses to boot on razorpay-live without all three.`
     );
   }
-} else {
+} else if (!catalogueOnly) {
   should(
     "PAYMENT_GATEWAY is razorpay-live",
     false,
-    `The gateway is "${gateway || "unset"}". The dummy gateway confirms orders with no money taken (ISS-002). ` +
+    `The gateway is not live. The dummy gateway confirms orders with no money taken (ISS-002). ` +
       "Production must be razorpay-live."
   );
 }

@@ -36,6 +36,10 @@ const quote = (unavailableLines: string[]): CheckoutTotals => ({
   expressChosen: false, discountPaise: 0, couponDeliveryWaivedPaise: 0, couponRejection: null, taxPaise: 3036,
   gst: { ratePct: 18, hsn: "8536", taxPaise: 3036, cgstPaise: 1518, sgstPaise: 1518, igstPaise: 0, intraState: true },
   totalPaise: 19900, etaMinutes: 60, serviceable: true, codAllowed: false, placeOfSupplyState: "Jammu & Kashmir", unavailableLines,
+  unavailableItems: unavailableLines.map(title => ({
+    itemId: LINE.itemId, variantId: LINE.variantId, title, variantName: LINE.variantName,
+    unitLabel: LINE.unitLabel, requested: LINE.qty, available: 0,
+  })),
 });
 
 function setup() {

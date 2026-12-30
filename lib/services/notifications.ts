@@ -21,7 +21,7 @@ export interface NotificationPayload {
  * had (readiness review item 16).
  */
 export async function sendNotification(payload: NotificationPayload): Promise<{ sent: boolean }> {
-  console.info(`[notifications] not sent — no delivery channel configured: ${payload.type} for user ${payload.userId}`);
+  console.info(`[notifications] not sent — no delivery channel configured: ${payload.type}`);
   return { sent: false };
 }
 

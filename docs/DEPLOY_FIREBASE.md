@@ -262,3 +262,16 @@ The EAS project `@vertical-express/vertical-express` had **no environment variab
 (file, sensitive) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Still to add once the backend URL exists:
 `EXPO_PUBLIC_API_URL` (`eas env:create --name EXPO_PUBLIC_API_URL --value https://<backend-host> --environment development --environment preview`).
 `production` was left empty on purpose.
+
+### Scheduler outcome checks
+
+Keep the expiry heartbeat alert. A successful expiry cycle emits
+cleanup_orders_cron_success even when a secondary task needs attention.
+Filter cron-service logs for cleanup_orders_cron_degraded and group by
+metadata.prune, metadata.late, metadata.mail and metadata.deletion.
+A disabled mail provider shows unconfigured, distinct from failed or
+partial work. Confirm the intended configuration before paid activation.
+Route cleanup_subtask_failed and late_capture_sweep_failed to operations.
+An HTTP 200 with status degraded means expiry completed. Investigate the
+affected task before any manual replay. Never rerun a payment to check its status.
+Test on staging with synthetic records and confirm the operator receives the alert.

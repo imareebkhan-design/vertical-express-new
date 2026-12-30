@@ -9,6 +9,48 @@ catalogue mode, and it takes no orders.
 
 Credentials are not in this guide. The owner gives each tester access separately.
 
+> **Updated 22 Dec 2026.** Product and policy paths below were checked against the
+> code (`app/(shop)/product/[slug]`, `app/(content)/*`). Prices, stock counts and
+> the product list are the values recorded on 8 November; staging may have changed
+> since, so check them against the product page rather than this guide.
+
+## Payment steps are for the owner
+
+**Every step that opens the Razorpay window and presses a payment button (C9, C10,
+C12) and every refund (A6) must be clicked by the owner, or by a tester the owner
+has named for it.** Nobody else, and no automated agent, completes a payment or a
+refund on the owner's behalf, even in TEST mode. Other testers stop at the
+"Pay & Place Order" button and hand over.
+
+## The test product
+
+The staging checkout fixture is the product with web address
+**`qa-staging-checkout-item`** (item code `QA-STAGING-1`):
+
+    https://ve-staging--vertical-express.asia-southeast1.hosted.app/product/qa-staging-checkout-item
+
+Wherever this guide says "the QA test item", it means this page. Its siblings are
+`qa-staging-paint-tin`, `qa-staging-two-pack-sizes` and `qa-staging-bulk-bag`. All
+QA fixtures start with `qa-staging-`; production never shows them. If the page
+says the product is not found, the fixture has been archived on staging (see
+`docs/runbooks/CATALOGUE_RESET.md`): stop and tell the owner rather than testing
+with a different product.
+
+## Policy pages
+
+| Page | Path | State |
+|---|---|---|
+| Refunds | `/refunds` | Older draft describing return windows, values in [square brackets] unconfirmed; contradicts the proposed "no voluntary returns" draft |
+| Shipping | `/shipping` | Values in [square brackets] unconfirmed (e.g. re-delivery terms) |
+| Terms | `/terms` | Values in [square brackets] unconfirmed (e.g. liability cap) |
+| Privacy | `/privacy` | Values in [square brackets] unconfirmed (e.g. retention period, grievance officer) |
+| Contact | `/contact` | Phone, opening hours, registered address and grievance officer unconfirmed |
+| FAQ | `/faq` | Not marked as pending, but not reviewed by the owner for this guide |
+
+There is no separate "returns" page for customers; `/admin/returns` is the admin
+returns queue. Report wording problems on these pages, but do not treat any of
+them as approved policy.
+
 ## Before you start
 
 - **No real money moves.** Staging uses Razorpay TEST mode. Use only Razorpay's
@@ -61,15 +103,15 @@ Credentials are not in this guide. The owner gives each tester access separately
 | C1 | Sign up / sign in / sign out | Open `/login`, sign in with phone OTP (or Google). Open Account. Sign out. | Account page shows your name. After sign-out, `/account` sends you back to login. |
 | C2 | Browse and search | Home → Categories → open a category. Search "QA". Search a nonsense word. | Category pages open. "QA" finds the test item. Nonsense search shows a helpful empty state, not an error. |
 | C3 | Filters | On a listing, apply brand / price filters, then page through. | Results narrow; filters survive paging. |
-| C4 | Product detail | Open the QA test item. Enter pincode 190008 and press Check. | Price ₹199, "Inclusive of all taxes", delivery check answers. |
+| C4 | Product detail | Open `/product/qa-staging-checkout-item`. Enter pincode 190008 and press Check. | A price with "Inclusive of all taxes" (₹199 test value when recorded on 8 Nov), and the delivery check answers. |
 | C5 | Cart | Add to cart. Open Cart. Press + to make 2, then – back to 1. Remove and re-add. | Line total and subtotal update; price matches the product page. |
 | C6 | Stock limit | In the cart, try to set a quantity above the stock available (more than 50). | The site refuses or caps the quantity with a clear message; checkout cannot proceed above stock. |
 | C7 | Address | At checkout press "Add Address", place the map pin, save. Select it. | Address saves with the pin; a pinless address warns before saving. |
 | C8 | Checkout summary | Review delivery, shipments, coupon field, payment method. | Subtotal, GST (included), delivery and total agree with the cart. COD shows as unavailable. |
-| C9 | Successful test payment | Press "Pay & Place Order"; in the Razorpay test window choose a **success** test method. | Order confirmation with an order number; order appears in My Orders as Confirmed; stock for the SKU drops by the quantity. |
-| C10 | Failed / abandoned test payment | Repeat, but choose a **failure** test method, or close the Razorpay window. | No confirmed order; a clear message; you can retry. The order waits as "awaiting payment" and holds its stock. If it is not paid, it cancels itself within about 20 minutes (15-minute payment window, checked every 5 minutes) and the stock returns. |
+| C9 | Successful test payment | **Owner clicks.** Press "Pay & Place Order"; in the Razorpay test window choose a **success** test method. | Order confirmation with an order number; order appears in My Orders as Confirmed; stock for the SKU drops by the quantity. |
+| C10 | Failed / abandoned test payment | **Owner clicks.** Repeat, but choose a **failure** test method, or close the Razorpay window. | No confirmed order; a clear message; you can retry. The order waits as "awaiting payment" and holds its stock. If it is not paid, it cancels itself within about 20 minutes (15-minute payment window, checked every 5 minutes) and the stock returns. |
 | C11 | Order history and tracking | Account → My Orders → open the order; open the tracking link if shown. | Status timeline matches what the admin has done (A4). |
-| C12 | Cancel an unpaid order | Start a checkout, close the Razorpay window, then in My Orders cancel the "awaiting payment" order. | Order shows Cancelled; stock returns at once. The site first checks with Razorpay that nothing was paid. |
+| C12 | Cancel an unpaid order | **Owner clicks** the payment step. Start a checkout, close the Razorpay window, then in My Orders cancel the "awaiting payment" order. | Order shows Cancelled; stock returns at once. The site first checks with Razorpay that nothing was paid. |
 | C12b | Try to cancel a paid order | Open the C9 order (paid, not yet dispatched) and look for Cancel. | No Cancel button. A customer cannot cancel a paid order themselves; the site says it is paid and to email support with the order number. (The address shown, `info@verticalexpress.in`, is not yet a confirmed business contact.) Cancelling and refunding a paid order is an admin task (A4b, A6). |
 | C13 | Enquiry | On a product that offers "Enquire", submit an enquiry. | Confirmation shown; it appears in the admin inbox (A5). |
 | C14 | Permissions | Signed out, open `/checkout`, `/account/orders`, `/admin`. As a customer, open `/admin`. As customer 2, open customer 1's order URL. | Login page or "not found"/"not allowed" — never another person's data. |
@@ -84,7 +126,7 @@ Credentials are not in this guide. The owner gives each tester access separately
 | A4 | Order processing | Admin → Orders: open the C9 order, move it Packed → Dispatched/Out for delivery → Delivered (using dispatch where required). | Each step allowed only in order; customer sees the same status. |
 | A4b | Cancel a paid order | Admin → Orders: open a second paid, not-dispatched order and move it to Cancelled. | Order is Cancelled and its stock returns. Because money was taken, the order appears under Admin → Payments → "Refund required" and a "paid order cancelled" alert is raised. Cancelling is refused once a shipment has been dispatched. |
 | A5 | Enquiries | Admin → Enquiries: open the C13 enquiry, change its status. | Status and filters work; full message visible. |
-| A6 | Refund | Admin → Payments → "Refund required": refund the A4b payment, giving a reason of at least the minimum length. | A Razorpay TEST refund is created (no real money) and shown as processed or pending; the payment cannot be refunded twice. Refunds of delivered orders and part-refunds are not available: they need the owner's refund policy. |
+| A6 | Refund | **Owner clicks.** Admin → Payments → "Refund required": refund the A4b payment, giving a reason of at least the minimum length. | A Razorpay TEST refund is created (no real money) and shown as processed or pending; the payment cannot be refunded twice. Refunds of delivered orders and part-refunds are not available: they need the owner's refund policy. |
 
 ## What is out of scope for this round
 

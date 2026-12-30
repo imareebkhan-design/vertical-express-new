@@ -13,8 +13,12 @@ import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-pane
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
 
 export function Deals({ items }: { items: CatalogItem[] }) {
+  /* A "Deals" heading over nothing is filler: with no buyable deal, the section
+     is absent, as "Most ordered" and the Deal of the Day already are. */
+  const shown = items.filter(isPurchasableItem).slice(0, 4);
+  if (shown.length === 0) return null;
   return (
-    <section id="deals" className="ve-reveal pt-14">
+    <section id="deals" className="pt-14">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex items-end justify-between gap-4">
           <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-[28px]">Deals</h2>
@@ -30,7 +34,7 @@ export function Deals({ items }: { items: CatalogItem[] }) {
 
         {/* 4-Column Grid */}
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {items.filter(isPurchasableItem).slice(0, 4).map((item) => (
+          {shown.map((item) => (
             <DealCard key={item.id} item={item} />
           ))}
         </div>

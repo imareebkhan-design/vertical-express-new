@@ -4,7 +4,7 @@ import { cleanupExpiredPendingOrders, sweepCancelledOrdersForLateCaptures } from
 import { pruneRateLimits } from "@/lib/services/rate-limit";
 import { deliverOrderEmails } from "@/lib/services/order-emails";
 import { retryPendingDeletions } from "@/lib/services/account-deletion";
-import { runWithContext, MetricsTracker, captureException, triggerAlert } from "@/lib/observability";
+import { runWithContext, MetricsTracker, log, captureException, triggerAlert } from "@/lib/observability";
 
 /**
  * Timing-safe comparison for two UTF-8 strings (ISS-043).
@@ -25,9 +25,7 @@ function timingSafeEqualUtf8(a: string, b: string): boolean {
 /**
  * Authorises a scheduled invocation (ISS-043).
  *
- * Vercel sends `CRON_SECRET` as an `Authorization: Bearer …` header on every
- * cron invocation, so the platform's own mechanism is the whole check — no new
- * dependency and no bespoke scheme.
+ * The configured scheduler supplies CRON_SECRET as a bearer token.
  *
  * **Fails closed.** An unset `CRON_SECRET` denies rather than allows. This
  * endpoint cancels orders and returns stock to inventory; the cost of refusing
@@ -82,8 +80,38 @@ export async function GET(request: NextRequest) {
          Same rule: never costs the order cleanup its result. */
       let accountDeletions: { checked: number; finished: number } | null = null;
       try { accountDeletions = await retryPendingDeletions(); } catch (err) { captureException(err); }
-      metric.end("cleanup_orders_cron_success", { cancelledCount, prunedRateLimits });
-      return NextResponse.json({ status: "ok", cancelledCount, prunedRateLimits, lateCaptureSweep, emails, accountDeletions });
+      // Keep the successful expiry response retry-safe. A separate metric
+      // exposes failures that an HTTP-only scheduler cannot distinguish.
+      const tasks = {
+        expiry: "ok",
+        prune: prunedRateLimits === null ? "failed" : "ok",
+        late: lateCaptureSweep === null ? "failed" : "ok",
+        email: !emails ? "failed" : !emails.configured ? "unconfigured" : emails.failed ? "partial" : "ok",
+        delete: !accountDeletions ? "failed" : accountDeletions.finished < accountDeletions.checked ? "partial" : "ok",
+      };
+      const degraded = Object.values(tasks).some(state => state !== "ok");
+      // Missing email configuration can be deliberate in catalogue mode.
+      // Keep that visible without paging on every scheduled run.
+      // The logger masks every field containing "email". Only allow
+      // task states and counters here, never provider or customer data.
+      const health = {
+        expiry: tasks.expiry, prune: tasks.prune, late: tasks.late,
+        mail: tasks.email, deletion: tasks.delete,
+        mailSent: emails?.sent, mailFailed: emails?.failed,
+        deletionsChecked: accountDeletions?.checked, deletionsFinished: accountDeletions?.finished,
+        lateChecked: lateCaptureSweep?.checked, lateCaptures: lateCaptureSweep?.lateCaptures,
+      };
+      if ([tasks.prune, tasks.email, tasks.delete].some(state => state === "failed" || state === "partial")) {
+        triggerAlert("cleanup_subtask_failed", "Scheduled work needs attention", health);
+      }
+      // The published heartbeat tracks expiry, including partial runs.
+      metric.end("cleanup_orders_cron_success", { cancelledCount, prunedRateLimits, ...health });
+      if (degraded) log("WARN", {
+        service: "cron-service", event: "cleanup_orders_cron_degraded", metadata: health,
+      });
+      return NextResponse.json({
+        status: degraded ? "degraded" : "ok", tasks, cancelledCount, prunedRateLimits, lateCaptureSweep, emails, accountDeletions,
+      });
     } catch (err: unknown) {
       captureException(err);
       metric.end("cleanup_orders_cron_failed");

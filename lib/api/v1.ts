@@ -632,7 +632,7 @@ export async function handleCheckoutTotals(request: Request, deps: ApiDeps = {})
   return withApiUser(request, "co-totals", deps, async ({ userId }) => {
     const body = totalsSchema.safeParse(await readJson(request));
     if (!body.success) return apiFail("VALIDATION", "Invalid checkout request", { field: body.error.issues[0]?.path[0]?.toString() });
-    const cart = await getCartSummary(userId, null);
+    const cart = await getCartSummary(userId, null, { pincode: body.data.pincode });
     if (cart.lines.length === 0) return apiFail("CONFLICT", "Your cart is empty");
     /* Requested, not granted — `computeTotals` re-resolves express. */
     return apiOk(
@@ -662,7 +662,7 @@ export async function handleValidateCoupon(request: Request, deps: ApiDeps = {})
   return withApiUser(request, "coupon-validate", deps, async ({ userId }) => {
     const body = couponValidateSchema.safeParse(await readJson(request));
     if (!body.success) return apiFail("VALIDATION", "Invalid request", { field: body.error.issues[0]?.path[0]?.toString() });
-    const cart = await getCartSummary(userId, null);
+    const cart = await getCartSummary(userId, null, { pincode: body.data.pincode });
     if (cart.lines.length === 0) return apiFail("CONFLICT", "Your cart is empty");
     const decision = await resolveCoupon({ code: body.data.code, subtotalPaise: cart.subtotalPaise, userId });
     if (!decision.ok) return apiFail("VALIDATION", refusalMessage(decision.reason));

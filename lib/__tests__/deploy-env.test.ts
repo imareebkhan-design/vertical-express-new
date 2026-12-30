@@ -13,6 +13,7 @@ const STAGING: Env = {
   PAYMENT_GATEWAY: "razorpay-test", ALLOW_TEST_GATEWAY: "1", RAZORPAY_KEY_ID: "rzp_test_abc",
 };
 const PRODUCTION: Env = {
+  COMMERCE_MODE: "transactional",
   NODE_ENV: "production", VE_DEPLOY_ENV: "production",
   PAYMENT_GATEWAY: "razorpay-live", RAZORPAY_KEY_ID: "rzp_live_abc",
 };
@@ -99,4 +100,15 @@ test("the staging backend's own config declares itself consistently", async () =
     const block = yaml.slice(yaml.indexOf(`variable: ${name}\n`)).split("- variable:")[0];
     assert.match(block, /- BUILD/, `${name} must be available at BUILD`);
   }
+});
+
+test("preflight distinguishes catalogue from paid production", () => {
+  const catalogue = { ...PRODUCTION, COMMERCE_MODE: "catalogue", PAYMENT_GATEWAY: undefined };
+  assert.equal(deployEnvProblem(catalogue), null);
+  assert.equal(strictCatalogue(catalogue), true);
+  for (const COMMERCE_MODE of [undefined, "", "invalid"]) {
+    assert.match(deployEnvProblem({ ...PRODUCTION, COMMERCE_MODE }) ?? "", /COMMERCE_MODE/);
+  }
+  assert.ok(deployEnvProblem({ ...catalogue, PAYMENT_GATEWAY: "dummy" }));
+  assert.ok(deployEnvProblem({ ...catalogue, COMMERCE_MODE: "transactional" }));
 });

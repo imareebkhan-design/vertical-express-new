@@ -97,6 +97,9 @@ jobs:
         run: npm run lint
 
       # jsdom + Testing Library (`test-support/ui-setup.ts`). No database.
+      - name: Scheduler health contract
+        run: NODE_PATH=./test-support/stubs node --experimental-test-module-mocks --import tsx --test test-support/cleanup-health.test.mjs
+
       - name: Component tests
         run: npm run test:ui
 

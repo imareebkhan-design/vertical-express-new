@@ -41,3 +41,24 @@ test("the refusal reaches the customer as ORDERING_CLOSED (403) with the enquiry
   assert.deepEqual(r.error.metadata, { orderingClosed: true });
   assert.equal(STATUS_FOR_CODE.ORDERING_CLOSED, 403);
 });
+
+test("declared production requires an explicit mode and never echoes invalid input", () => {
+  const prior = process.env.VE_DEPLOY_ENV;
+  try {
+    process.env.VE_DEPLOY_ENV = "production";
+    for (const value of [undefined, "", " ", "private-invalid-value"]) {
+      if (value === undefined) delete process.env.COMMERCE_MODE;
+      else process.env.COMMERCE_MODE = value;
+      assert.equal(orderingOpen(), false);
+      assert.throws(() => commerceMode(), (e: unknown) =>
+        e instanceof CommerceModeError && !e.message.includes("private-invalid-value"));
+    }
+    process.env.COMMERCE_MODE = "transactional";
+    assert.equal(orderingOpen(), true);
+    process.env.COMMERCE_MODE = "catalogue";
+    assert.equal(orderingOpen(), false);
+  } finally {
+    if (prior === undefined) delete process.env.VE_DEPLOY_ENV;
+    else process.env.VE_DEPLOY_ENV = prior;
+  }
+});
