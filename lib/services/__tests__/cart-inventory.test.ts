@@ -188,7 +188,7 @@ test("Cart Inventory: updateItemQty clamps quantities to available stock limit",
   assert.equal(result.adjustment.available, 10);
 });
 
-test("Cart Inventory: updateItemQty clamps to 1 and marks out_of_stock when available is 0", async () => {
+test("Cart Inventory: updateItemQty keeps the quantity and marks out_of_stock when available is 0", async () => {
   // Set Warehouse 1 stock to 0
   await db.inventory.update({
     where: { variantId_warehouseId: { variantId, warehouseId: warehouseId1 } },
@@ -203,13 +203,13 @@ test("Cart Inventory: updateItemQty clamps to 1 and marks out_of_stock when avai
   // Try updating to 5 when available is 0
   const result = await updateItemQty(TEST_USER_1, null, cartLine.id, 5);
 
-  assert.equal(result.summary.lines[0].qty, 1); // clamps to 1 in DB
+  assert.equal(result.summary.lines[0].qty, 5); // a stock-out is not a quantity change
   assert.equal(result.summary.lines[0].inStock, false); // marked out of stock
   assert.ok(result.adjustment);
   assert.equal(result.adjustment.status, "out_of_stock");
 });
 
-test("Cart Inventory: getCartSummary (cart refresh) auto-clamps quantity when stock drops", async () => {
+test("Cart Inventory: getCartSummary prices what is available and keeps what was asked when stock drops", async () => {
   // Restore Warehouse 1 stock to 4 units
   await db.inventory.update({
     where: { variantId_warehouseId: { variantId, warehouseId: warehouseId1 } },
@@ -226,10 +226,12 @@ test("Cart Inventory: getCartSummary (cart refresh) auto-clamps quantity when st
     data: { qty: 8 },
   });
 
-  // Fetch summary — should trigger automatic clamping on refresh
+  // Fetch summary — priced for what is available; the stored 8 is untouched
   const summary = await getCartSummary(TEST_USER_1, null);
 
-  assert.equal(summary.lines[0].qty, 4); // clamped to 4
+  assert.equal(summary.lines[0].qty, 4);
+  assert.equal(summary.lines[0].requestedQty, 8);
+  assert.equal((await db.cartItem.findUniqueOrThrow({ where: { id: cartItem.id } })).qty, 8);
   assert.equal(summary.lines[0].adjusted, true);
   assert.equal(summary.lines[0].adjustmentReason, "limited");
   assert.equal(summary.lines[0].inStock, true);

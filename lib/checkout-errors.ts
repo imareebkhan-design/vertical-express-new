@@ -22,7 +22,14 @@ export function classifyPlaceOrderError<T>(e: unknown): ActionResult<T> {
     return fail("ORDERING_CLOSED", ORDERING_CLOSED_MESSAGE, undefined, { orderingClosed: true });
   }
   if (msg.startsWith("OUT_OF_STOCK:")) {
-    return fail("OUT_OF_STOCK", `${msg.split(":")[1]} is out of stock`);
+    /* Out, or fewer than asked for; one item or several. The screen re-quotes,
+       which names each item with how many this address can have. */
+    return fail(
+      "OUT_OF_STOCK",
+      `${msg.slice("OUT_OF_STOCK:".length)}: not enough stock for this address. Nothing has been placed.`,
+      undefined,
+      { stockChanged: true }
+    );
   }
   /* E6: the coupon the customer applied no longer qualifies. Nothing was placed.
      The metadata tells the screen to drop the coupon and re-quote; the customer
