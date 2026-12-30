@@ -254,7 +254,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
             <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
               Order Status
             </h3>
-            <ol className="flex items-center justify-between">
+            <ol className="flex items-start justify-between">
               {TIMELINE.map((step, i) => {
                 const done = currentIdx >= i;
                 return (

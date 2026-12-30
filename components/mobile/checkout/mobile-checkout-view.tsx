@@ -871,14 +871,14 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
 
                   {/* Delivery Serviceability alert banner */}
                   <div className="border-t border-mist/10 pt-3 flex items-center justify-between text-xs">
-                    <span className="font-extrabold text-ink/70 uppercase">Delivery ETA</span>
-                    <span className={cn("font-extrabold", totals.serviceable ? "text-ink" : "text-ink-700")}>
+                    <dt className="font-extrabold text-ink/70 uppercase">Delivery ETA</dt>
+                    <dd className={cn("font-extrabold", totals.serviceable ? "text-ink" : "text-ink-700")}>
                       {/* `serviceable` says we deliver here, not that we
                           promised a time. The pincode quote covers the quick
                           run only — a truck shipment has no time to state
                           (quoteShort, lib/order-display). */}
                       {!totals.serviceable ? "Unavailable" : quoteShort(totals.etaMinutes, shipments)}
-                    </span>
+                    </dd>
                   </div>
                 </dl>
 
