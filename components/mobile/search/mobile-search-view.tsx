@@ -20,6 +20,8 @@ import {
   Maximize,
   Check,
 } from "lucide-react";
+import { useLoadMore } from "@/hooks/use-load-more";
+import { searchQueryFromParams } from "@/lib/category-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { triggerHaptic } from "@/lib/native/haptics";
 import type { CatalogResult } from "@/lib/services/catalog";
@@ -76,11 +78,34 @@ export function MobileSearchView({
     !searchParams.get("sort") || searchParams.get("sort") === "popular" ? "newest" : (searchParams.get("sort") as string)
   );
   const [selectedBrands, setSelectedBrands] = useState<string[]>(
-    searchParams.getAll("brand").flatMap(b => b.split(","))
+    searchParams.getAll("brand").flatMap(b => b.split(",")).filter(Boolean)
   );
   const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "");
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
-  const [inStockOnly, setInStockOnly] = useState(false); // client-side filter
+  const [inStockOnly, setInStockOnly] = useState(searchParams.get("stock") === "in");
+
+  /* What the address asks for. A brand or a filter with no typed query is a
+     listing too: "Jump to a brand" used to return to this same empty screen. */
+  const queryString = searchParams.toString();
+  const urlParams = new URLSearchParams(queryString);
+  const filtered = ["brand", "minPrice", "maxPrice", "stock"].some((k) => urlParams.get(k));
+  const showResults = Boolean(initialQuery) || filtered;
+  const { items, loading: loadingMore, failed: loadFailed, loadMore, sentinel } = useLoadMore(
+    initialResult,
+    searchQueryFromParams(urlParams)
+  );
+  const brandNames = urlParams.getAll("brand").flatMap((b) => b.split(","))
+    .map((slug) => brands.find((b) => b.slug === slug)?.name).filter(Boolean).join(", ");
+
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    const asked = params.get("sort");
+    setSort(!asked || asked === "popular" ? "newest" : asked);
+    setSelectedBrands(params.getAll("brand").flatMap((b) => b.split(",")).filter(Boolean));
+    setMinPrice(params.get("minPrice") ?? "");
+    setMaxPrice(params.get("maxPrice") ?? "");
+    setInStockOnly(params.get("stock") === "in");
+  }, [queryString]);
 
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -145,6 +170,7 @@ export function MobileSearchView({
       if (selectedBrands.length) params.set("brand", selectedBrands.join(","));
       if (minPrice) params.set("minPrice", minPrice);
       if (maxPrice) params.set("maxPrice", maxPrice);
+      if (inStockOnly) params.set("stock", "in");
       router.push(`/search?${params.toString()}`);
     });
   };
@@ -251,6 +277,7 @@ export function MobileSearchView({
       if (selectedBrands.length) params.set("brand", selectedBrands.join(","));
       if (minPrice) params.set("minPrice", minPrice);
       if (maxPrice) params.set("maxPrice", maxPrice);
+      if (inStockOnly) params.set("stock", "in");
       /* Filters narrow the picked shelf, not replace it. A new query (above)
          does drop it — shelves belong to a query, as in the app. */
       if (category) params.set("category", category);
@@ -265,15 +292,9 @@ export function MobileSearchView({
     setMinPrice("");
     setMaxPrice("");
     setInStockOnly(false);
+    setIsFilterOpen(false);
+    if (showResults) startSearching(() => router.push(initialQuery ? `/search?q=${encodeURIComponent(initialQuery)}` : "/search"));
   };
-
-  // Local client-side availability filter
-  const displayedItems = initialResult.items.filter(item => {
-    if (inStockOnly && !item.inStock) return false;
-    return true;
-  });
-
-  const resultCount = inStockOnly ? displayedItems.length : initialResult.total;
 
   const activeFilterCount =
     selectedBrands.length +
@@ -286,10 +307,10 @@ export function MobileSearchView({
       {/* The page's heading, for screen readers — the query is already visible
           in the search box, so it is not repeated on screen. Same wording as
           the desktop layout's visible h1. */}
-      <h1 className="sr-only">{initialQuery ? <>Results for “{initialQuery}”</> : "Search"}</h1>
+      <h1 className="sr-only">{initialQuery ? <>Results for “{initialQuery}”</> : showResults ? `Products${brandNames ? ` from ${brandNames}` : ""}` : "Search"}</h1>
       {/* Search Header */}
       <div className="native-header sticky top-0 z-30 flex items-center gap-2 border-b border-mist/20 bg-surface/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,12px)+6px)] backdrop-blur-md shadow-xs">
-        {initialQuery && (
+        {showResults && (
           <button
             onClick={() => {
               triggerHaptic("light");
@@ -414,16 +435,17 @@ export function MobileSearchView({
                         </h3>
                         <div className="flex flex-wrap gap-2">
                           {suggestions.brands.map((b) => (
-                            <button
+                            <Link
                               key={b.slug}
+                              href={`/search?brand=${encodeURIComponent(b.slug)}`}
                               onClick={() => {
-                                handleBrandToggle(b.slug);
-                                handleSearchSubmit(query);
+                                triggerHaptic("light");
+                                setShowSuggestions(false);
                               }}
                               className="rounded-full border border-mist/30 bg-surface px-3 py-1.5 text-xs font-bold text-ink hover:border-brand-deep"
                             >
                               {b.name}
-                            </button>
+                            </Link>
                           ))}
                         </div>
                       </div>
@@ -515,7 +537,7 @@ export function MobileSearchView({
             )}
 
             {/* idle search view */}
-            {!showSuggestions && !initialQuery && (
+            {!showSuggestions && !showResults && (
               <div className="p-4 space-y-6 flex-1 bg-white">
                 {/* recent searches */}
                 {recentSearches.length > 0 && (
@@ -593,7 +615,7 @@ export function MobileSearchView({
             )}
 
             {/* results view */}
-            {!showSuggestions && initialQuery && (
+            {!showSuggestions && showResults && (
               <div className="flex-1 flex flex-col">
                 <SearchCategoryChips
                   categories={initialResult.facets.categories}
@@ -604,9 +626,7 @@ export function MobileSearchView({
                 {/* Toolbar */}
                 <div className="flex items-center justify-between border-b border-mist/10 bg-white px-4 py-2.5">
                   <span className="text-xs font-extrabold text-ink/60 uppercase">
-                    {/* The server's total, so it agrees with the category chip that
-                        led here; only the local in-stock switch counts the page. */}
-                    {resultCount} {resultCount === 1 ? "Result" : "Results"}
+                    {initialResult.total} {initialResult.total === 1 ? "Result" : "Results"}
                   </span>
                   <button
                     onClick={() => {
@@ -621,12 +641,23 @@ export function MobileSearchView({
                 </div>
 
                 {/* product grid */}
-                {displayedItems.length > 0 ? (
+                {items.length > 0 ? (
+                  <>
                   <div className="grid grid-cols-2 gap-3 p-4 bg-surface-container-low/20">
-                    {displayedItems.map((item) => (
+                    {items.map((item) => (
                       <MobileProductCard key={item.id} item={item} />
                     ))}
                   </div>
+                    <div ref={sentinel} className="flex h-10 items-center justify-center">
+                      {loadingMore && <><Loader2 className="size-5 animate-spin text-brand-deep" aria-hidden /><span role="status" className="sr-only">Loading more products</span></>}
+                    </div>
+                    {loadFailed && (
+                      <div role="alert" className="p-4 text-center text-sm">
+                        Could not load more products.{" "}
+                        <button type="button" onClick={loadMore} className="min-h-11 px-2 font-bold underline">Retry</button>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   /*
                     "Closest things we do stock" — artboard 15c.
@@ -648,13 +679,21 @@ export function MobileSearchView({
                     <div className="text-center">
                       <AlertCircle className="mx-auto size-10 text-ink/30 mb-3" />
                       <h3 className="text-sm font-extrabold text-ink">
-                        Nothing matches &ldquo;{initialQuery}&rdquo;
+                        {filtered ? "Nothing matches these filters" : <>Nothing matches &ldquo;{initialQuery}&rdquo;</>}
                       </h3>
                       <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-ink/50">
                         We stock a fixed range in Srinagar. Check the spelling, or try a
                         broader word.
                       </p>
                     </div>
+
+                    {filtered && (
+                      <div className="mt-4 text-center">
+                        <button type="button" onClick={resetFilters} className="h-11 rounded-full bg-ink px-5 text-[13px] font-bold text-white">
+                          Clear filters
+                        </button>
+                      </div>
+                    )}
 
                     {closest.items.length > 0 ? (
                       <div className="mt-7">
@@ -672,7 +711,7 @@ export function MobileSearchView({
                           ))}
                         </div>
                       </div>
-                    ) : (
+                    ) : filtered ? null : (
                       <div className="mt-7 text-center">
                         <p className="mx-auto max-w-[280px] text-[12px] font-medium leading-[17px] text-ink-700">
                           Nothing close either — no part of that matches anything we
@@ -826,7 +865,7 @@ export function MobileSearchView({
                   ? "border-brand-deep bg-brand-deep/5 text-brand-deep" :"border-mist/20 bg-surface text-ink/70"
               }`}
             >
-              <span>Exclude Out of Stock (In Stock Only)</span>
+              <span>In stock only</span>
               {inStockOnly && <Check className="size-4 text-brand-deep" />}
             </button>
           </div>

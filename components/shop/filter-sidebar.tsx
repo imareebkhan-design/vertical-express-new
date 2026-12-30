@@ -15,13 +15,22 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const selectedBrands = searchParams.getAll("brand");
+  /* Phone links join brands with a comma; both forms are the same filter. */
+  const selectedBrands = searchParams.getAll("brand").flatMap((b) => b.split(",")).filter(Boolean);
   const [minR, setMinR] = useState(
     searchParams.get("minPrice") ?? String(paiseToRupees(facets.priceRange.minPaise))
   );
   const [maxR, setMaxR] = useState(
     searchParams.get("maxPrice") ?? String(paiseToRupees(facets.priceRange.maxPaise))
   );
+
+  const inStockOnly = searchParams.get("stock") === "in";
+  const toggleStock = () => {
+    const params = new URLSearchParams(searchParams);
+    if (inStockOnly) params.delete("stock");
+    else params.set("stock", "in");
+    push(params);
+  };
 
   const push = (params: URLSearchParams) => {
     params.delete("page");
@@ -30,7 +39,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
 
   const toggleBrand = (slug: string) => {
     const params = new URLSearchParams(searchParams);
-    const current = params.getAll("brand");
+    const current = selectedBrands;
     params.delete("brand");
     const next = current.includes(slug) ? current.filter((b) => b !== slug) : [...current, slug];
     next.forEach((b) => params.append("brand", b));
@@ -62,6 +71,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
   const hasActiveFilters =
     selectedBrands.length > 0 ||
     Object.keys(selectedAttrs).length > 0 ||
+    inStockOnly ||
     searchParams.has("minPrice") ||
     searchParams.has("maxPrice");
 
@@ -71,6 +81,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
     attrKeys.forEach((k) => params.delete(k));
     params.delete("minPrice");
     params.delete("maxPrice");
+    params.delete("stock");
     setMinR(String(paiseToRupees(facets.priceRange.minPaise)));
     setMaxR(String(paiseToRupees(facets.priceRange.maxPaise)));
     push(params);
@@ -89,6 +100,14 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
           </button>
         )}
       </div>
+
+      {/* A stock filter means nothing on a shelf with nothing for sale. */}
+      {(facets.priceRange.maxPaise > 0 || inStockOnly) && (
+        <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm font-bold text-neutral-700">
+          <input type="checkbox" checked={inStockOnly} onChange={toggleStock} className="size-4 cursor-pointer accent-brand" />
+          In stock only
+        </label>
+      )}
 
       {facets.brands.length > 0 && (
         <div>

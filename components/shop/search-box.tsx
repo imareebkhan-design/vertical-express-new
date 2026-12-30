@@ -33,7 +33,8 @@ export function SearchBox({ className }: { className?: string }) {
         const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, {
           signal: controller.signal,
         });
-        setSuggestions(await res.json());
+        /* A refusal (429) has another shape; keep what is shown. */
+        if (res.ok) setSuggestions(await res.json());
       } catch {
         /* aborted */
       } finally {

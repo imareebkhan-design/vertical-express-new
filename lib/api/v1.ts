@@ -168,6 +168,7 @@ export async function handleListProducts(request: Request): Promise<NextResponse
     const query: CatalogQuery = {
       categorySlug,
       attrs,
+      inStock: p.get("stock") === "in" || undefined,
       brandSlugs: brandSlugs?.length ? brandSlugs : undefined,
       search: p.get("q")?.trim() || undefined,
       sort: SORTS.includes(sort as CatalogSort) ? (sort as CatalogSort) : undefined,

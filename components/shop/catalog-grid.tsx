@@ -46,6 +46,8 @@ export function CatalogGrid({
             id: item.variantId ?? "",
             title: item.title,
             brandLine: item.brandName,
+            variantName: item.variantName,
+            variantCount: item.variantCount,
             price: item.pricePaise == null ? null : paiseToRupees(item.pricePaise),
             compareAt: item.pricePaise == null ? null : paiseToRupees(item.compareAtPaise ?? item.pricePaise),
             unit: item.unitLabel,

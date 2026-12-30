@@ -124,6 +124,9 @@ before(async () => {
     data: { productId: product3Id, sku: SKU_3, name: "Litre", pricePaise: 29000, isDefault: true },
   });
   variant3Id = v3.id;
+  const v3b = await db.productVariant.create({
+    data: { productId: product3Id, sku: `${SKU_3}-20L`, name: "20 L", pricePaise: 290000, isDefault: false },
+  });
 
   // 5. Seed stock
   const wh = await db.warehouse.findFirst({ select: { id: true } });
@@ -133,6 +136,7 @@ before(async () => {
         { variantId: variant1Id, warehouseId: wh.id, qtyOnHand: 100 },
         { variantId: variant2Id, warehouseId: wh.id, qtyOnHand: 100 },
         { variantId: variant3Id, warehouseId: wh.id, qtyOnHand: 100 },
+        { variantId: v3b.id, warehouseId: wh.id, qtyOnHand: 100 },
       ],
     });
   }
@@ -149,7 +153,8 @@ after(async () => {
   }
   if (variant1Id) await db.productVariant.delete({ where: { id: variant1Id } });
   if (variant2Id) await db.productVariant.delete({ where: { id: variant2Id } });
-  if (variant3Id) await db.productVariant.delete({ where: { id: variant3Id } });
+  if (product3Id) await db.inventory.deleteMany({ where: { variant: { productId: product3Id } } });
+  if (product3Id) await db.productVariant.deleteMany({ where: { productId: product3Id } });
 
   if (product1Id) {
     await db.productImage.deleteMany({ where: { productId: product1Id } });
@@ -236,6 +241,26 @@ test("Search Intelligence: an explicit price sort overrides relevance ranking", 
   const dIdx1 = resultDesc.items.findIndex((i) => i.id === product1Id);
   const dIdx2 = resultDesc.items.findIndex((i) => i.id === product2Id);
   assert.ok(dIdx2 < dIdx1, `₹420 product (${dIdx2}) should rank before ₹385 product (${dIdx1}) under price_desc`);
+});
+
+test("Search Intelligence: a size is found however it is typed, including one that exists only as a variant", async () => {
+  for (const search of ["distemper 20L", "distemper 20 L", "20 ltr distemper"]) {
+    const { items } = await listProducts({ search });
+    assert.ok(items.some((i) => i.id === product3Id), search);
+  }
+});
+
+test("In stock only is applied by the server, so the count matches the list", async () => {
+  const before = await listProducts({ search: "Acrylic Distemper" });
+  assert.ok(before.items.some((i) => i.id === product3Id));
+  await db.inventory.updateMany({ where: { variantId: variant3Id }, data: { qtyOnHand: 0 } });
+  try {
+    const after = await listProducts({ search: "Acrylic Distemper", inStock: true });
+    assert.ok(!after.items.some((i) => i.id === product3Id));
+    assert.equal(after.total, before.items.filter((i) => i.inStock && i.id !== product3Id).length);
+  } finally {
+    await db.inventory.updateMany({ where: { variantId: variant3Id }, data: { qtyOnHand: 100 } });
+  }
 });
 
 test("Search Suggestions: suggestion route returns ranked matched groups without duplicates", async () => {

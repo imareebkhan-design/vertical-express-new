@@ -1,3 +1,4 @@
+import { specSearch } from "@/lib/services/spec-search";
 import { productImageDeliveryUrl } from "@/lib/catalog/image-delivery";
 import "server-only";
 import { cache } from "react";
@@ -26,6 +27,10 @@ export interface CatalogItem {
    *  The card shows PRICE_ON_REQUEST_LABEL (lib/catalog-visibility.ts). */
   purchasable: boolean;
   variantId: string | null;
+  /** The variant this card prices and adds, and how many the product has. A card
+   *  with more than one opens the product page instead of adding this one unseen. */
+  variantName: string | null;
+  variantCount: number;
   pricePaise: number | null;
   compareAtPaise: number | null;
   hasBulkTiers: boolean;
@@ -52,6 +57,8 @@ export interface CatalogQuery {
   page?: number;
   perPage?: number;
   dealsOnly?: boolean;
+  /** Only products whose listed variant has stock somewhere. */
+  inStock?: boolean;
 }
 
 export interface CatalogFacets {
@@ -117,9 +124,17 @@ function visibleWhere(minPaise?: number, maxPaise?: number): Prisma.ProductWhere
   return catalogListingWhere(minPaise, maxPaise);
 }
 
+/** Stock left in at least one warehouse — the same test as the card's `inStock`. */
+function inStockWhere(): Prisma.ProductWhereInput {
+  return {
+    status: "published",
+    variants: { some: { isDefault: true, inventory: { some: { qtyOnHand: { gt: db.inventory.fields.qtyReserved } } } } },
+  };
+}
+
 function buildWhere(q: CatalogQuery): Prisma.ProductWhereInput {
   return {
-    AND: [visibleWhere(q.minPaise, q.maxPaise)],
+    AND: [visibleWhere(q.minPaise, q.maxPaise), ...(q.inStock ? [inStockWhere()] : [])],
     ...(q.categorySlug ? { category: { slug: q.categorySlug } } : {}),
     ...(q.dealsOnly ? { isDeal: true } : {}),
     ...(q.brandSlugs?.length ? { brand: { slug: { in: q.brandSlugs } } } : {}),
@@ -157,8 +172,12 @@ function orderBy(sort: CatalogSort | undefined): Prisma.ProductOrderByWithRelati
   }
 }
 
+/** Selectable variants, for every query that feeds `toItem`. */
+export const VARIANT_COUNT = { select: { variants: { where: { isActive: true } } } } satisfies Prisma.ProductInclude["_count"];
+
 type ProductWithRefs = Prisma.ProductGetPayload<{
   include: {
+    _count: typeof VARIANT_COUNT;
     brand: true;
     category: { select: { slug: true; isBulk: true } };
     images: { where: { isPrimary: true }; take: 1 };
@@ -208,7 +227,7 @@ export function toItem(p: CardSource): CatalogItem | null {
        variant it may already have is deliberately not exposed: no price,
        stock or variant id reaches a client until it is published. */
     if (!base.imageUrl) return null;
-    return { ...base, purchasable: false, variantId: null, pricePaise: null, compareAtPaise: null, hasBulkTiers: false, inStock: false };
+    return { ...base, purchasable: false, variantId: null, variantName: null, variantCount: 0, pricePaise: null, compareAtPaise: null, hasBulkTiers: false, inStock: false };
   }
   if (p.status !== "published") return null;
   const variant = p.variants[0];
@@ -218,6 +237,8 @@ export function toItem(p: CardSource): CatalogItem | null {
     ...base,
     purchasable: true,
     variantId: variant.id,
+    variantName: variant.name,
+    variantCount: p._count.variants,
     pricePaise: variant.pricePaise,
     compareAtPaise: variant.compareAtPaise,
     hasBulkTiers: variant.bulkTiers.length > 0,
@@ -265,6 +286,7 @@ export async function listProducts(q: CatalogQuery): Promise<CatalogResult> {
           brand: true,
           category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+          _count: VARIANT_COUNT,
           variants: {
             where: { isDefault: true },
             include: {
@@ -354,7 +376,9 @@ export async function listProducts(q: CatalogQuery): Promise<CatalogResult> {
   /* Visibility mirrors visibleWhere(): catalog-only needs its primary photo.
      The price-filter conditions below require a default variant, so they
      exclude catalog-only exactly as visibleWhere() does. */
-  const eligible = await db.product.findMany({ where: visibleWhere(q.minPaise, q.maxPaise), select: { id: true } });
+  const { eligible, matched } = await specSearch(rawSearchQuery, {
+    AND: [visibleWhere(q.minPaise, q.maxPaise), ...(q.inStock ? [inStockWhere()] : [])],
+  });
   const conditions = ["p.id = ANY($5::uuid[])"];
 
   const queryArgs: unknown[] = [
@@ -362,12 +386,14 @@ export async function listProducts(q: CatalogQuery): Promise<CatalogResult> {
     `${primaryTerm}%`,       // $2
     synonymsList,            // $3 (text[])
     `%${primaryTerm}%`,      // $4
-    eligible.map((p) => p.id), // $5: authoritative eligibility, not a second SQL policy
+    eligible, // $5: authoritative eligibility, not a second SQL policy
+    matched, // $6: matches part by part, sizes normalised (lib/spec-terms.ts)
   ];
 
-  let argIndex = 6;
+  let argIndex = 7;
 
   const searchCond = `(
+    p.id = ANY($6::uuid[]) OR
     (CASE WHEN char_length($1) <= 3 THEN $1 = ANY(regexp_split_to_array(LOWER(p.title), '[^a-z0-9]+')) ELSE LOWER(p.title) LIKE LOWER($4) END) OR
     (CASE WHEN char_length($1) <= 3 THEN $1 = ANY(regexp_split_to_array(LOWER(b.name), '[^a-z0-9]+')) ELSE LOWER(b.name) LIKE LOWER($4) END) OR
     (CASE WHEN char_length($1) <= 3 THEN $1 = ANY(regexp_split_to_array(LOWER(c.name), '[^a-z0-9]+')) ELSE LOWER(c.name) LIKE LOWER($4) END) OR
@@ -477,6 +503,7 @@ export async function listProducts(q: CatalogQuery): Promise<CatalogResult> {
         (CASE WHEN LOWER(p.title) = LOWER($1) THEN 100.0 ELSE 0.0 END) +
         (CASE WHEN EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.id AND LOWER(pv.sku) = LOWER($1)) THEN 95.0 ELSE 0.0 END) +
         (CASE WHEN LOWER(p.title) LIKE LOWER($2) THEN 90.0 ELSE 0.0 END) +
+        (CASE WHEN p.id = ANY($6::uuid[]) THEN 85.0 ELSE 0.0 END) +
         (CASE WHEN LOWER(b.name) = LOWER($1) THEN 80.0 ELSE 0.0 END) +
         (CASE WHEN LOWER(c.name) = LOWER($1) THEN 70.0 ELSE 0.0 END) +
         (CASE WHEN EXISTS (
@@ -535,6 +562,7 @@ export async function listProducts(q: CatalogQuery): Promise<CatalogResult> {
           brand: { select: { name: true } },
           category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+          _count: VARIANT_COUNT,
           variants: {
             where: { isDefault: true },
             include: {
@@ -725,6 +753,7 @@ async function getRelatedProductsRaw(
       brand: true,
       category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+      _count: VARIANT_COUNT,
       variants: {
         where: { isDefault: true },
         include: {
@@ -749,6 +778,7 @@ async function getDealsRaw(take = 8): Promise<CatalogItem[]> {
       brand: true,
       category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+      _count: VARIANT_COUNT,
       variants: {
         where: { isDefault: true },
         include: {
@@ -772,6 +802,7 @@ export async function getCatalogItem(slug: string): Promise<CatalogItem | null> 
       brand: true,
       category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+      _count: VARIANT_COUNT,
       variants: {
         where: { isDefault: true },
         include: {
@@ -929,6 +960,7 @@ export async function mostOrderedInCategory(
       brand: true,
       category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+      _count: VARIANT_COUNT,
       variants: {
         where: { isDefault: true },
         include: {
@@ -1051,7 +1083,7 @@ export async function closestInStock(
 
   for (const word of words) {
     if (items.length >= limit) break;
-    const result = await listProducts({ search: word, perPage: limit, sort: "popular" });
+    const result = await listProducts({ search: word, perPage: limit, sort: "popular", inStock: true });
     if (result.items.length === 0) continue;
     matchedOn.push(word);
     for (const item of result.items) {
@@ -1139,6 +1171,7 @@ export async function boughtWithProductRaw(slug: string, take = 6): Promise<Cata
       brand: true,
       category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+      _count: VARIANT_COUNT,
       variants: {
         where: { isDefault: true },
         include: {
@@ -1204,6 +1237,7 @@ export async function mostOrderedRecently(days = 7, limit = 6): Promise<CatalogI
       brand: true,
       category: { select: { slug: true, isBulk: true } },
           images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+      _count: VARIANT_COUNT,
       variants: {
         where: { isDefault: true },
         include: {

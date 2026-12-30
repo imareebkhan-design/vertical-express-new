@@ -15,6 +15,7 @@ import {
   ZoomOut,
   X,
   Share2,
+  Trash2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ProductDetail, CatalogItem } from "@/lib/services/catalog";
@@ -33,6 +34,11 @@ import { ProductEnquiry } from "@/components/shop/product-enquiry";
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
 import { ENQUIRE_LABEL } from "@/lib/catalog-visibility";
 import { useBackOr } from "@/hooks/use-back-or";
+import { usePincodeCheck } from "@/hooks/use-pincode-check";
+import { tierPrice } from "@/lib/tier-price";
+import { lineLabel } from "@/lib/variant-label";
+import { QuantityStepper } from "@/components/shop/quantity-stepper";
+import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-panel";
 
 interface MobileProductViewProps {
   product: ProductDetail;
@@ -59,18 +65,14 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
   const [selectedVariant, setSelectedVariant] = useState(defaultVariant);
 
   // Gallery states
+  const photos = product.images.filter((i) => !isGenericPlaceholder(i.url));
   const [activeImg, setActiveImg] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
 
   // Serviceability check state
   const [pincode, setPincode] = useState("");
-  const [checkingPin, setCheckingPin] = useState(false);
-  const [pinResult, setPinResult] = useState<{
-    serviceable: boolean;
-    etaMinutes: number | null;
-    deliveryFeePaise: number | null;
-  } | null>(null);
+  const { answer: pinAnswer, error: pinError, loading: checkingPin, check: checkServiceability, clear: clearPinAnswer } = usePincodeCheck();
 
   // Specifications/Description collapse state
   const [expandDesc, setExpandDesc] = useState(true);
@@ -85,6 +87,11 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
 
   // Cart item matching selected variant
   const cartItem = selectedVariant ? summary?.lines?.find((l) => l.variantId === selectedVariant.id) : undefined;
+
+  const soldOut = selectedVariant ? !selectedVariant.inStock : false;
+  const label = lineLabel({ title: product.title, variantName: selectedVariant?.name });
+  const barQty = cartItem?.qty ?? 1;
+  const unitPaise = selectedVariant ? tierPrice(selectedVariant.pricePaise, selectedVariant.bulkTiers, barQty).unitPaise : 0;
 
   // Track product view on mount
   useEffect(() => {
@@ -111,23 +118,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
       setPincode(savedPin);
       checkServiceability(savedPin);
     }
-  }, [product, defaultVariant]);
-
-  const checkServiceability = async (pin: string) => {
-    if (pin.length !== 6) return;
-    setCheckingPin(true);
-    setPinResult(null);
-
-    try {
-      const res = await fetch(`/api/serviceability/${pin}`);
-      if (res.ok) {
-        const data = await res.json();
-        setPinResult(data);
-      }
-    } catch {} finally {
-      setCheckingPin(false);
-    }
-  };
+  }, [product, defaultVariant, checkServiceability]);
 
   const handlePincodeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,26 +168,16 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
     });
   };
 
-  const handleQtyDecrease = () => {
-    if (!cartItem || isPending) return;
+  const setCartQty = (qty: number) => {
+    if (!cartItem) return;
     triggerHaptic("light");
-
-    startTransition(async () => {
-      if (cartItem.qty > 1) {
-        await updateItem(cartItem.itemId, cartItem.qty - 1);
-      } else {
-        await removeItem(cartItem.itemId);
-      }
-    });
+    void updateItem(cartItem.itemId, qty);
   };
 
-  const handleQtyIncrease = () => {
-    if (!cartItem || isPending) return;
+  const removeFromCart = () => {
+    if (!cartItem) return;
     triggerHaptic("light");
-
-    startTransition(async () => {
-      await updateItem(cartItem.itemId, cartItem.qty + 1);
-    });
+    void removeItem(cartItem.itemId);
   };
 
   const handleVariantSelect = (v: typeof defaultVariant) => {
@@ -239,15 +220,15 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
       </div>
 
       {/* Swipe Gallery */}
-      <div className={cn("relative aspect-square w-full border-b border-mist/10", product.images.length > 0 ? PRODUCT_PHOTO_SURFACE : "bg-tile")}>
-        {product.images.length > 0 ? (
+      <div className={cn("relative aspect-square w-full border-b border-mist/10", photos.length > 0 ? PRODUCT_PHOTO_SURFACE : "bg-tile")}>
+        {photos.length > 0 ? (
           <div className="scrollbar-hide flex h-full overflow-x-auto snap-x snap-mandatory"
                onScroll={(e) => {
                  const width = e.currentTarget.offsetWidth;
                  const index = Math.round(e.currentTarget.scrollLeft / width);
                  setActiveImg(index);
                }}>
-            {product.images.map((img, i) => (
+            {photos.map((img, i) => (
               <div
                 key={i}
                 onClick={() => {
@@ -269,15 +250,13 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
             ))}
           </div>
         ) : (
-          <div className="flex h-full items-center justify-center text-ink/30 text-sm font-semibold">
-            No Images Available
-          </div>
+          <ProductPanel categorySlug={product.categorySlug} label={product.title} className="size-full" glyphClassName="size-1/3" />
         )}
 
         {/* Floating image page indicator dots */}
-        {product.images.length > 1 && (
+        {photos.length > 1 && (
           <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-1.5 z-10">
-            {product.images.map((_, i) => (
+            {photos.map((_, i) => (
               <div
                 key={i}
                 className={cn(
@@ -344,15 +323,19 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
         {product.variants.length > 1 && (
           <div className="border-t border-mist/10 pt-4">
             <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
-              Select Variant / Pack Size
+              Choose an option
             </h4>
             <div className="flex flex-wrap gap-2">
               {product.variants.map((v) => (
                 <button
                   key={v.id}
+                  type="button"
                   onClick={() => handleVariantSelect(v)}
+                  aria-pressed={selectedVariant?.id === v.id}
+                  aria-label={v.inStock ? undefined : `${v.name}, out of stock`}
                   className={cn(
-                    "rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95",
+                    "min-h-11 rounded-xl border px-3.5 py-2 text-sm font-bold transition-all active:scale-95",
+                    !v.inStock && "line-through",
                     selectedVariant?.id === v.id
                       ? "border-brand-deep bg-brand-deep/5 text-brand-deep"
                       : "border-mist/20 bg-white text-ink/70"
@@ -377,31 +360,33 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
               type="tel"
               maxLength={6}
               value={pincode}
-              onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => { setPincode(e.target.value.replace(/\D/g, "")); clearPinAnswer(); }}
+              aria-label="Delivery pincode"
               placeholder="Enter delivery pincode"
-              className="flex-1 rounded-xl border border-mist/20 bg-surface p-3 text-xs font-bold text-ink outline-none focus:border-brand-deep"
+              className="min-w-0 flex-1 rounded-xl border border-mist/20 bg-surface p-3 text-base font-bold text-ink outline-none focus:border-brand-deep"
             />
             <button
               type="submit"
-              disabled={checkingPin || pincode.length !== 6}
+              disabled={checkingPin}
               className="rounded-xl bg-brand-deep px-5 py-3 text-xs font-bold text-white shadow-xs active:scale-95 disabled:opacity-50"
             >
-              {checkingPin ? <Loader2 className="size-4 animate-spin" /> : "Check"}
+              {checkingPin ? <><Loader2 className="size-4 animate-spin" aria-hidden /><span className="sr-only">Checking</span></> : "Check"}
             </button>
           </form>
 
           {/* Serviceability feedback alerts */}
-          {pinResult && (
-            <div className={cn(
+          {pinError && <p role="alert" className="text-[13px] font-semibold text-danger">{pinError}</p>}
+          {pinAnswer && (
+            <div role="status" className={cn(
               "flex items-center gap-2 rounded-xl p-3 text-xs font-bold",
-              pinResult.serviceable
+              pinAnswer.result.serviceable
                 ? "bg-amber-soft text-ink"
                 : "bg-chip text-ink-700"
             )}>
-              {pinResult.serviceable ? (
+              {pinAnswer.result.serviceable ? (
                 <>
                   <Check className="size-4 shrink-0" />
-                  {/* Was `{pinResult.etaMinutes || "60"}`. `etaMinutes` is 0
+                  {/* Was `{pinAnswer.result.etaMinutes || "60"}`. `etaMinutes` is 0
                       when an operator has set "no promise" for a pincode, so
                       this did not merely misread absence — it substituted a
                       sixty-minute delivery promise invented in a component.
@@ -411,18 +396,20 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
                     {/* The minute quote is the quick run's; a truck product
                         states no time (lib/order-display). */}
                     {speedClassFor(product.categoryIsBulk, product.deliverySpeed) === "express" &&
-                    pinResult.etaMinutes &&
-                    pinResult.etaMinutes > 0
-                      ? `We deliver to ${pincode} · ${etaPhrase(pinResult.etaMinutes).toLowerCase()} from dispatch`
+                    pinAnswer.result.etaMinutes &&
+                    pinAnswer.result.etaMinutes > 0
+                      ? `We deliver to ${pinAnswer.pincode} · ${etaPhrase(pinAnswer.result.etaMinutes).toLowerCase()} from dispatch`
                       : speedClassFor(product.categoryIsBulk, product.deliverySpeed) === "express"
-                        ? `We deliver to ${pincode}`
-                        : `We deliver to ${pincode}, by truck`}
+                        ? `We deliver to ${pinAnswer.pincode}`
+                        : `We deliver to ${pinAnswer.pincode}, by truck`}
+                    {pinAnswer.result.deliveryFeePaise != null &&
+                      (pinAnswer.result.deliveryFeePaise === 0 ? " · Free delivery" : ` · ${formatPaise(pinAnswer.result.deliveryFeePaise)} delivery`)}
                   </span>
                 </>
               ) : (
                 <>
                   <AlertTriangle className="size-4 shrink-0" />
-                  <span>Delivery currently unavailable to {pincode}</span>
+                  <span>We don&apos;t deliver to {pinAnswer.pincode} yet.</span>
                 </>
               )}
             </div>
@@ -589,7 +576,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
         )}
       </div>
       ) : !orderingOpen ? (
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist/25 px-4 pb-[calc(env(safe-area-inset-bottom,12px)+6px)] pt-3.5 flex items-center justify-between shadow-2xl">
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist/25 px-4 pb-[calc(env(safe-area-inset-bottom,12px)+6px)] pt-3.5 flex items-center justify-between gap-3 shadow-2xl">
         <span className="text-base font-extrabold text-ink">{formatPaise(selectedVariant.pricePaise)}</span>
         <a
           href="#enquiry"
@@ -599,44 +586,37 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
         </a>
       </div>
       ) : (
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist/25 px-4 pb-[calc(env(safe-area-inset-bottom,12px)+6px)] pt-3.5 flex items-center justify-between shadow-2xl">
-        <div>
-          <span className="text-[10px] font-extrabold text-ink/40 uppercase block leading-none">Total Price</span>
-          <span className="text-base font-extrabold text-ink mt-1.5 block leading-none">
-            {formatPaise((cartItem?.qty || 1) * selectedVariant.pricePaise)}
-          </span>
-          <span className="text-[9px] font-bold text-brand-deep uppercase mt-1 block">
-            {product.unitLabel} Price: {formatPaise(selectedVariant.pricePaise)}
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist/25 px-4 pb-[calc(env(safe-area-inset-bottom,12px)+6px)] pt-3.5 flex items-center justify-between gap-3 shadow-2xl">
+        <div className="min-w-0">
+          <span className="block text-lg font-extrabold leading-none tabular-nums text-ink">{formatPaise(barQty * unitPaise)}</span>
+          <span className="mt-1 block text-xs font-medium text-ink-700">
+            {cartItem ? `${barQty} in cart · ` : ""}{formatPaise(unitPaise)} {product.unitLabel}
           </span>
         </div>
 
-        {cartItem ? (
-          <div className="flex h-12 items-center bg-brand-deep text-white rounded-xl px-2 shadow-md">
+        {cartItem && !soldOut ? (
+          <div className="flex items-center gap-1">
             <button
-              onClick={handleQtyDecrease}
-              disabled={isPending}
-              className="flex size-9 items-center justify-center text-lg font-bold hover:bg-white/10 rounded-md disabled:opacity-50"
+              type="button"
+              onClick={removeFromCart}
+              aria-label={`Remove ${label} from cart`}
+              className="grid size-11 place-items-center rounded-xl text-danger active:bg-mist/20"
             >
-              -
+              <Trash2 className="size-4.5" aria-hidden />
             </button>
-            <span className="text-sm font-extrabold px-3 text-center min-w-8">
-              {cartItem.qty}
-            </span>
-            <button
-              onClick={handleQtyIncrease}
-              disabled={isPending}
-              className="flex size-9 items-center justify-center text-lg font-bold hover:bg-white/10 rounded-md disabled:opacity-50"
-            >
-              +
-            </button>
+            <QuantityStepper value={cartItem.qty} label={label} onChange={setCartQty} tone="dark" />
           </div>
         ) : (
           <button
+            type="button"
             onClick={handleAddToCart}
-            disabled={isPending}
-            className="flex h-12 items-center justify-center rounded-xl bg-brand-deep px-8 text-xs font-extrabold text-white shadow-md hover:opacity-95 active:scale-98 disabled:opacity-50"
+            disabled={isPending || soldOut}
+            className={cn(
+              "flex h-12 shrink-0 items-center justify-center rounded-xl px-7 text-sm font-extrabold",
+              soldOut ? "bg-chip text-ink-700" : "bg-brand-deep text-white shadow-md hover:opacity-95 active:scale-98 disabled:opacity-60"
+            )}
           >
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : "Add to Cart"}
+            {soldOut ? "Out of stock" : isPending ? <><Loader2 className="size-4 animate-spin" aria-hidden /><span className="sr-only">Adding</span></> : "Add to Cart"}
           </button>
         )}
       </div>
@@ -682,8 +662,8 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
                 className="relative w-full h-[60vh] max-h-[500px]"
               >
                 <Image
-                  src={product.images[activeImg]?.url}
-                  alt={product.images[activeImg]?.alt || product.title}
+                  src={photos[activeImg]?.url}
+                  alt={photos[activeImg]?.alt || product.title}
                   fill
                   className="object-contain"
                   sizes="100vw"
@@ -692,7 +672,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
             </div>
 
             <div className="pb-12 text-center text-xs font-bold text-white/50">
-              Image {activeImg + 1} of {product.images.length} • Zoom: {zoomScale.toFixed(1)}x
+              Image {activeImg + 1} of {photos.length} • Zoom: {zoomScale.toFixed(1)}x
             </div>
           </motion.div>
         )}

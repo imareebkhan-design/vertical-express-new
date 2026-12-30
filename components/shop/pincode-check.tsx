@@ -5,7 +5,7 @@ import { Loader2, MapPin, PackageCheck, PackageX } from "lucide-react";
 import { formatPaise } from "@/lib/money";
 import { etaPhrase } from "@/lib/order-display";
 import type { SpeedClass } from "@/lib/speed";
-import type { ServiceabilityResult } from "@/lib/services/serviceability";
+import { usePincodeCheck } from "@/hooks/use-pincode-check";
 import { useDeliveryPincode } from "@/hooks/use-delivery-pincode";
 
 /**
@@ -22,29 +22,10 @@ export function PincodeCheck({ speed }: { speed: SpeedClass }) {
      pincode (which arrives after hydration, so it cannot be useState's seed). */
   const [typed, setTyped] = useState<string | null>(null);
   const pincode = typed ?? chosen ?? "";
-  const setPincode = (v: string) => setTyped(v);
-  const [result, setResult] = useState<ServiceabilityResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const check = async () => {
-    if (!/^[1-9][0-9]{5}$/.test(pincode)) {
-      setError("Enter a valid 6-digit pincode");
-      setResult(null);
-      return;
-    }
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/serviceability/${pincode}`);
-      const data = (await res.json()) as ServiceabilityResult;
-      setResult(data);
-    } catch {
-      setError("Could not check right now. Try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const setPincode = (v: string) => { setTyped(v); clear(); };
+  const { answer, error, loading, check: ask, clear } = usePincodeCheck();
+  const check = () => ask(pincode);
+  const result = answer?.result;
 
   return (
     <div className="rounded-card border border-hairline-border p-4">
@@ -59,22 +40,22 @@ export function PincodeCheck({ speed }: { speed: SpeedClass }) {
           value={pincode}
           onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
           onKeyDown={(e) => e.key === "Enter" && check()}
-          className="h-10 flex-1 rounded-[8px] border border-neutral-200 px-3 text-sm font-bold focus:border-brand-deep focus:outline-none bg-surface-soft/40"
+          className="h-11 min-w-0 flex-1 rounded-[8px] border border-neutral-200 px-3 text-sm font-bold focus:border-brand-deep focus:outline-none bg-surface-soft/40"
           aria-label="Delivery pincode"
         />
         <button
           onClick={check}
           disabled={loading}
-          className="h-10 cursor-pointer rounded-[8px] bg-brand-deep px-4 text-xs font-extrabold uppercase tracking-wider text-white transition-all duration-200 hover:bg-neutral-800 active:scale-[0.97] disabled:opacity-60"
+          className="h-11 cursor-pointer rounded-[8px] bg-brand-deep px-4 text-xs font-extrabold uppercase tracking-wider text-white transition-all duration-200 hover:bg-neutral-800 active:scale-[0.97] disabled:opacity-60"
         >
-          {loading ? <Loader2 className="size-4 animate-spin" /> : "Check"}
+          {loading ? <><Loader2 className="size-4 animate-spin" aria-hidden /><span className="sr-only">Checking</span></> : "Check"}
         </button>
       </div>
 
-      {error && <p className="mt-2 text-xs font-bold text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs font-bold text-danger">{error}</p>}
 
       {result && !error && (
-        <div className="mt-3 flex items-start gap-2 text-sm font-bold">
+        <div role="status" className="mt-3 flex items-start gap-2 text-sm font-bold">
           {result.serviceable ? (
             <>
               <PackageCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
@@ -112,7 +93,7 @@ export function PincodeCheck({ speed }: { speed: SpeedClass }) {
             <>
               <PackageX className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
               <span className="text-neutral-700">
-                We don&apos;t deliver to this pincode yet.
+                We don&apos;t deliver to {answer?.pincode} yet.
               </span>
             </>
           )}

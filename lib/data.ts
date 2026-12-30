@@ -20,6 +20,10 @@ export interface Product {
   id: string;
   title: string;
   brandLine: string;
+  /** The variant this card prices, and how many there are; more than one and
+   *  the card opens the product page instead of adding one unseen. */
+  variantName?: string | null;
+  variantCount?: number;
   /** Rupees. Null for a catalog-only product: the card shows
    *  PRICE_ON_REQUEST_LABEL and offers no Add to Cart. Never 0 as a stand-in. */
   price: number | null;

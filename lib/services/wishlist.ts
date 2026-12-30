@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { toItem, type CatalogItem } from "@/lib/services/catalog";
+import { VARIANT_COUNT, toItem, type CatalogItem } from "@/lib/services/catalog";
 import { catalogListingWhere, approvedImageWhere } from "@/lib/catalog-policy";
 
 import { getAuthUserId } from "@/lib/auth/current-user";
@@ -59,6 +59,7 @@ export async function getWishlistItems(userId: string): Promise<CatalogItem[]> {
       brand: true,
       category: { select: { slug: true, isBulk: true } },
       images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
+      _count: VARIANT_COUNT,
       variants: {
         where: { isDefault: true },
         include: {

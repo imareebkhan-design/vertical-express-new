@@ -1,3 +1,4 @@
+import { tierPrice } from "@/lib/tier-price";
 import { productImageDeliveryUrl } from "@/lib/catalog/image-delivery";
 import "server-only";
 import { db } from "@/lib/db";
@@ -141,22 +142,6 @@ export async function resolveWarehouseId(userId: string | null, pincode?: string
   });
   if (!fallback) throw new Error("No warehouses configured in system");
   return fallback.id;
-}
-
-/** Resolve unit price for a quantity against the bulk-tier ladder. */
-function tierPrice(
-  basePaise: number,
-  tiers: { minQty: number; pricePaise: number }[],
-  qty: number
-): { unitPaise: number; appliedMinQty: number | null; next: { minQty: number; pricePaise: number } | null } {
-  const sorted = [...tiers].sort((a, b) => a.minQty - b.minQty);
-  const applied = [...sorted].reverse().find((t) => qty >= t.minQty) ?? null;
-  const next = sorted.find((t) => qty < t.minQty) ?? null;
-  return {
-    unitPaise: applied?.pricePaise ?? basePaise,
-    appliedMinQty: applied?.minQty ?? null,
-    next,
-  };
 }
 
 /** Find (or create) the cart for a user or guest anon id. */

@@ -13,7 +13,8 @@ import { useCart } from "@/hooks/use-cart";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { cn } from "@/lib/utils";
 import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-panel";
-import { ENQUIRE_LABEL, PRICE_ON_REQUEST_LABEL, isPurchasableItem } from "@/lib/catalog-visibility";
+import { lineLabel, variantDetail } from "@/lib/variant-label";
+import { CHOOSE_OPTIONS_LABEL, ENQUIRE_LABEL, PRICE_ON_REQUEST_LABEL, isPurchasableItem } from "@/lib/catalog-visibility";
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
 
 const MotionImage = motion(Image);
@@ -98,16 +99,16 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
   };
 
   return (
-    <Link
-      href={`/product/${item.slug}`}
-      onClick={() => triggerHaptic("light")}
+    /* The title is the link and covers the card; the buttons sit above it. A
+       button inside a link is announced as one thing and cannot be reached alone. */
+    <article
       className="group relative flex flex-col justify-between rounded-2xl border border-mist/20 bg-surface p-3 shadow-card transition-shadow hover:shadow-card-hover active:scale-[0.98]"
     >
       <div>
         {/* Badges Overlay */}
         <div className="flex items-center justify-between gap-1 mb-2">
           {discount && item.inStock ? (
-            <span className="rounded-md bg-amber-soft px-1.5 py-0.5 text-[10px] font-extrabold text-ink">
+            <span className="rounded-md bg-amber-soft px-1.5 py-0.5 text-[11px] font-extrabold text-ink">
               -{discount}% OFF
             </span>
           ) : <div />}
@@ -141,7 +142,7 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
           {/* Out of Stock Overlay */}
           {soldOut && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/5 backdrop-blur-[0.5px]">
-              <span className="rounded-lg bg-ink/80 px-2.5 py-1 text-[9px] font-extrabold tracking-wider text-white uppercase shadow-sm">
+              <span className="rounded-lg bg-ink/80 px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-white uppercase shadow-sm">
                 Sold Out
               </span>
             </div>
@@ -151,12 +152,12 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
           <button
             type="button"
             onClick={handleWishlistToggle}
-            className="absolute top-1.5 right-1.5 z-10 flex size-7 items-center justify-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-transform active:scale-90"
+            className="absolute top-1 right-1 z-10 flex size-10 items-center justify-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition-transform active:scale-90"
             aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
           >
             <Heart
               className={cn(
-                "size-3.5 transition-colors",
+                "size-4 transition-colors",
                 saved ? "fill-ink text-ink" : "text-ink/40"
               )}
             />
@@ -164,8 +165,13 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
         </div>
 
         {/* Title & Brand */}
-        <p className="text-[9px] font-extrabold uppercase tracking-wider text-ink/40">{item.brandName}</p>
-        <h3 className="line-clamp-2 text-xs font-bold text-ink mt-0.5 leading-snug">{item.title}</h3>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-ink-500">{item.brandName}</p>
+        <h3 className="line-clamp-2 text-xs font-bold text-ink mt-0.5 leading-snug">
+          <Link href={`/product/${item.slug}`} onClick={() => triggerHaptic("light")} className="after:absolute after:inset-0 after:rounded-2xl">
+            {item.title}
+          </Link>
+        </h3>
+        {sellable && variantDetail(item) && <p className="mt-0.5 text-xs font-medium text-ink-700">{variantDetail(item)}</p>}
 
         {/* Rating */}
         {item.ratingCount > 0 && (
@@ -178,14 +184,14 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
       </div>
 
       {/* Pricing & Add Button */}
-      <div className="mt-3 flex items-end justify-between gap-2 pt-2 border-t border-mist/20">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-mist/20">
         {!sellable ? (
           <p className="text-[11px] font-extrabold text-ink/70 leading-tight">{PRICE_ON_REQUEST_LABEL}</p>
         ) : (
         <div>
-          <p className="text-xs font-extrabold text-ink leading-tight">{formatPaise(sellable.pricePaise)}</p>
+          <p className="text-sm font-extrabold text-ink leading-tight">{formatPaise(sellable.pricePaise)}</p>
           {struckMrp != null && (
-            <p className="text-[9px] text-ink/40 line-through leading-none mt-0.5">{formatPaise(struckMrp)}</p>
+            <p className="text-xs text-ink-500 line-through leading-none mt-0.5">{formatPaise(struckMrp)}</p>
           )}
         </div>
         )}
@@ -196,26 +202,34 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
           <span className="flex h-8 items-center rounded-xl bg-brand-deep px-3 text-[11px] font-extrabold text-white">
             {ENQUIRE_LABEL}
           </span>
+        ) : item.inStock && item.variantCount > 1 ? (
+          <Link
+            href={`/product/${item.slug}`}
+            aria-label={`${CHOOSE_OPTIONS_LABEL} for ${item.title}`}
+            className="relative z-10 flex h-10 items-center rounded-xl border border-brand-deep px-3 text-xs font-extrabold text-brand-deep"
+          >
+            Options
+          </Link>
         ) : cartItem && item.inStock ? (
-          <div className="flex h-8 items-center bg-brand-deep text-white rounded-xl px-1">
+          <div className="relative z-10 flex h-10 items-center bg-brand-deep text-white rounded-xl px-1">
             <button
               type="button"
               onClick={handleQuantityDecrease}
               disabled={isPending}
-              aria-label={`Remove one ${item.title}`}
-              className="flex size-6 items-center justify-center font-bold hover:bg-white/10 rounded-md disabled:opacity-50"
+              aria-label={`Remove one ${lineLabel(item)}`}
+              className="flex size-10 items-center justify-center font-bold hover:bg-white/10 rounded-md disabled:opacity-50"
             >
               -
             </button>
-            <span className="text-[11px] font-extrabold px-1 text-center min-w-4">
+            <span className="text-xs font-extrabold px-0.5 text-center min-w-5">
               {cartItem.qty}
             </span>
             <button
               type="button"
               onClick={handleQuantityIncrease}
               disabled={isPending}
-              aria-label={`Add one more ${item.title}`}
-              className="flex size-6 items-center justify-center font-bold hover:bg-white/10 rounded-md disabled:opacity-50"
+              aria-label={`Add one more ${lineLabel(item)}`}
+              className="flex size-10 items-center justify-center font-bold hover:bg-white/10 rounded-md disabled:opacity-50"
             >
               +
             </button>
@@ -225,9 +239,9 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
             type="button"
             onClick={handleQuickAdd}
             disabled={isPending || !item.inStock}
-            aria-label={item.inStock ? `Add ${item.title} to cart` : `${item.title} is out of stock`}
+            aria-label={item.inStock ? `Add ${lineLabel(item)} to cart` : `${lineLabel(item)} is out of stock`}
             className={cn(
-              "flex size-8 items-center justify-center rounded-xl transition-all shadow-xs",
+              "relative z-10 flex size-10 items-center justify-center rounded-xl transition-all shadow-xs",
               !item.inStock
                 ? "bg-mist/30 text-ink/30 cursor-not-allowed" :"bg-brand-deep text-white hover:opacity-95 active:scale-90"
             )}
@@ -237,6 +251,6 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
           </button>
         )}
       </div>
-    </Link>
+    </article>
   );
 }

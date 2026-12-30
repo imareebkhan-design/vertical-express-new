@@ -97,7 +97,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   ]);
 
   const activeFilterCount =
-    brandSlugs.length + Object.keys(attrs).length + (minPrice ? 1 : 0) + (maxPrice ? 1 : 0);
+    brandSlugs.length + Object.keys(attrs).length + (minPrice ? 1 : 0) + (maxPrice ? 1 : 0) + (query.inStock ? 1 : 0);
 
   return (
     <>
