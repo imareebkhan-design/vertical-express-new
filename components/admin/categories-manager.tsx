@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/validators";
 import { CategoryTaxForm, type SetCategoryTax } from "@/components/admin/category-tax-form";
 
@@ -69,6 +69,7 @@ export function CategoriesManager({ categories, save, setTax }: { categories: Ca
   const [slugTouched, setSlugTouched] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [taxFor, setTaxFor] = useState<string | null>(null);
+  const taxOpener = useRef<HTMLButtonElement | null>(null);
   const [pending, start] = useTransition();
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -76,6 +77,12 @@ export function CategoriesManager({ categories, save, setTax }: { categories: Ca
   const taxRow = taxFor ? categories.find((c) => c.slug === taxFor) : null;
   const showingUntaxed = draft.name.trim() !== "" && draft.isActive && !editingRow?.tax && !(editingRow?.isActive ?? false);
   const switchingOff = editingRow && editingRow.isActive && !draft.isActive && editingRow.visibleCount > 0;
+
+  /* Back to the row the form was opened from. */
+  const closeTax = () => {
+    setTaxFor(null);
+    taxOpener.current?.focus();
+  };
 
   const begin = (c: CategoryRow) => {
     setMessage(null);
@@ -224,7 +231,7 @@ export function CategoriesManager({ categories, save, setTax }: { categories: Ca
         </div>
       </form>
 
-      {taxRow && <CategoryTaxForm key={taxRow.slug} category={taxRow} setTax={setTax} onClose={() => setTaxFor(null)} />}
+      {taxRow && <CategoryTaxForm key={taxRow.slug} category={taxRow} setTax={setTax} onClose={closeTax} />}
 
       <div className="overflow-x-auto rounded-panel bg-white p-4 shadow-card">
         <table className="w-full min-w-[720px] text-[12.5px]">
@@ -253,7 +260,7 @@ export function CategoriesManager({ categories, save, setTax }: { categories: Ca
                   {c.tax ? (
                     <>
                       <p className="tabular-nums">HSN {c.tax.hsn}, {c.tax.ratePct}%</p>
-                      <p className={"text-[11px] " + (c.taxConfirmed ? "text-ink-500" : "font-bold text-ops-warn")}>
+                      <p className={"text-[11px] " + (c.taxConfirmed ? "text-ink-700" : "font-bold text-ops-warn")}>
                         {c.taxConfirmed ? `${c.taxConfirmed.by}, ${c.taxConfirmed.at}` : "Not confirmed yet"}
                       </p>
                     </>
@@ -262,7 +269,10 @@ export function CategoriesManager({ categories, save, setTax }: { categories: Ca
                   )}
                   <button
                     type="button"
-                    onClick={() => setTaxFor(c.slug)}
+                    onClick={(e) => {
+                      taxOpener.current = e.currentTarget;
+                      setTaxFor(c.slug);
+                    }}
                     aria-label={`${c.tax ? "Change or confirm" : "Set"} tax for ${c.name}`}
                     className="text-[12px] font-bold text-ink underline"
                   >

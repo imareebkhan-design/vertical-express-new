@@ -65,7 +65,7 @@ export function CategoryTaxForm({ category, setTax, onClose }: Props) {
 
   const field =
     "h-10 w-full rounded-field bg-chip-soft px-3.5 text-[13px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink";
-  const label = "mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-ink-500";
+  const label = "mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-ink-700";
 
   return (
     <form
@@ -77,7 +77,7 @@ export function CategoryTaxForm({ category, setTax, onClose }: Props) {
       }}
     >
       <p className="text-[13px] font-bold text-ink">Tax for {category.name}</p>
-      <p className="mt-1 text-[12px] text-ink-500">
+      <p className="mt-1 text-[12px] text-ink-700">
         Use the code and rate your accountant gave you. Customers pay the same price; this decides how much of it is recorded as GST.
         Orders already placed keep the rate they were sold at.
       </p>
@@ -111,7 +111,7 @@ export function CategoryTaxForm({ category, setTax, onClose }: Props) {
         <button type="submit" disabled={pending} className="h-10 rounded-field bg-ink px-4 text-[13px] font-bold text-white disabled:opacity-50">
           {pending ? "Saving…" : withdraws > 0 ? `Save and withdraw ${withdraws} approval${withdraws === 1 ? "" : "s"}` : "Save tax"}
         </button>
-        <button type="button" onClick={onClose} className="h-10 rounded-field px-4 text-[13px] font-bold text-ink-500">
+        <button type="button" onClick={onClose} className="h-10 rounded-field px-4 text-[13px] font-bold text-ink-700">
           Close
         </button>
       </div>

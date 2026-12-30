@@ -1,6 +1,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { CategoriesManager } from "@/components/admin/categories-manager";
 import { CategoryTaxForm, type SetCategoryTax } from "@/components/admin/category-tax-form";
 
 afterEach(cleanup);
@@ -48,4 +49,22 @@ test("a category with no tax opens blank: no rate is suggested", () => {
   open(() => ({ ok: true, data: { changed: true, reviewsWithdrawn: 0 } }), { slug: "plywood", name: "Plywood", tax: null });
   assert.equal((screen.getByLabelText(/hsn code/i) as HTMLInputElement).value, "");
   assert.equal((screen.getByLabelText(/gst rate/i) as HTMLInputElement).value, "");
+});
+
+test("closing the form returns focus to the row it was opened from, after switching rows too", () => {
+  const row = { group: "other" as const, description: null, sortOrder: 1, isActive: true, seoTitle: null, seoDescription: null, productCount: 0, visibleCount: 0, taxConfirmed: null };
+  render(
+    <CategoriesManager
+      save={async () => ({ ok: true, data: { created: false } })}
+      setTax={async () => ({ ok: true, data: { changed: false, reviewsWithdrawn: 0 } })}
+      categories={[{ ...row, ...cement }, { ...row, slug: "plywood", name: "Plywood", tax: null }]}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Change or confirm tax for Cement" }));
+  assert.ok(document.activeElement === screen.getByLabelText(/hsn code/i));
+  const plywood = screen.getByRole("button", { name: "Set tax for Plywood" });
+  fireEvent.click(plywood);
+  assert.ok(document.activeElement === screen.getByLabelText(/hsn code/i));
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  assert.ok(document.activeElement === plywood);
 });

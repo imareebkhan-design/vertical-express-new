@@ -117,6 +117,16 @@ test("confirming the same values records who, and withdraws nothing", async () =
   assert.deepEqual(a.after, { slug: s.slug, hsn: "8205", ratePct: 18, confirmedBy: BY, reviewsWithdrawn: 0, by: ACTOR.email });
 });
 
+test("the page names the latest confirmation, per category", async () => {
+  const [one, two] = [await shop(), await shop()];
+  await setCategoryTax(one.slug, { hsn: "8205", ratePct: 18, confirmedBy: "First" }, ACTOR);
+  await setCategoryTax(two.slug, { hsn: "8205", ratePct: 18, confirmedBy: "Other category" }, ACTOR);
+  await setCategoryTax(one.slug, { hsn: "8205", ratePct: 18, confirmedBy: "Second" }, ACTOR);
+  const by = Object.fromEntries((await adminListCategories()).map((c) => [c.slug, c.taxConfirmed?.by]));
+  assert.equal(by[one.slug], "Second");
+  assert.equal(by[two.slug], "Other category");
+});
+
 test("bad values are refused before anything is read or written", async () => {
   const s = await shop();
   const good = { hsn: "8205", ratePct: 5, confirmedBy: BY };
