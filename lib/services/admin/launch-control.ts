@@ -7,7 +7,7 @@ import { setBrandActiveTx } from "./brand-writes";
 import { catalogListingWhere } from "@/lib/catalog-policy";
 import { orderingOpen } from "@/lib/commerce-mode";
 import { strictCatalogue } from "@/lib/deploy-env";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { explainProducts } from "@/lib/services/catalog-state";
 import {
   buildLaunchTree, confirmTextFor, departmentChanges, launchChangeSetSchema, LAUNCH_CATEGORY_LIMIT, LAUNCH_STATUS_ORDER,
@@ -41,7 +41,7 @@ export interface LaunchOverview {
 /** `client`: a transaction when Launch Control measures a change before applying it. */
 export async function getLaunchOverview(client: DbClient = db): Promise<LaunchOverview> {
   const [categories, byStatus, visible, visiblePublished, brands, brandTotals, brandVisible] = await Promise.all([
-    client.category.findMany({ orderBy: [{ group: "asc" }, { sortOrder: "asc" }, { name: "asc" }], select: { id: true, slug: true, name: true, group: true, isActive: true } }),
+    client.category.findMany({ orderBy: [{ group: "asc" }, { sortOrder: "asc" }, { name: "asc" }], select: { id: true, slug: true, name: true, group: true, isActive: true, ...CATEGORY_TAX_SELECT } }),
     client.product.groupBy({ by: ["categoryId", "status"], _count: { _all: true } }),
     client.product.groupBy({ by: ["categoryId"], where: catalogListingWhere(), _count: { _all: true } }),
     client.product.count({ where: { AND: [catalogListingWhere(), { status: "published" }] } }),
@@ -57,8 +57,8 @@ export async function getLaunchOverview(client: DbClient = db): Promise<LaunchOv
     for (const s of byStatus) if (s.categoryId === c.id) statuses[s.status] = s._count._all;
     return {
       slug: c.slug, name: c.name, group: String(c.group), isActive: c.isActive,
-      visible: visibleBy.get(c.id) ?? 0, byStatus: statuses, hasTaxMapping: Boolean(CATEGORY_TAX_CONFIGS[c.slug]),
-      tax: CATEGORY_TAX_CONFIGS[c.slug] ? { hsn: CATEGORY_TAX_CONFIGS[c.slug].hsn, ratePct: CATEGORY_TAX_CONFIGS[c.slug].ratePct } : null,
+      visible: visibleBy.get(c.id) ?? 0, byStatus: statuses, hasTaxMapping: categoryTax(c) !== null,
+      tax: categoryTax(c),
     };
   });
   const departments = buildLaunchTree(rows);

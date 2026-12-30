@@ -6,7 +6,8 @@ import { getAdminUser } from "@/lib/services/admin/authz";
 import { CATEGORY_GROUPS, saveCategory, setCategoryActive } from "@/lib/services/admin/categories";
 import { categorySlug } from "@/lib/services/admin/taxonomy-slug";
 import { productTypeLabel } from "@/lib/services/admin/product-create";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
+import { HSN_PATTERN, MAX_GST_PCT, setCategoryTax } from "@/lib/services/admin/category-tax";
 import { type ActionResult, fail, succeed } from "@/lib/validators";
 import { db } from "@/lib/db";
 
@@ -44,7 +45,7 @@ export async function adminSaveCategory(input: unknown): Promise<ActionResult<{ 
   if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Those details are not valid");
   const { existingSlug, ...data } = parsed.data;
   if (existingSlug && existingSlug !== data.slug) {
-    return fail("VALIDATION", "A category's slug cannot change: tax, links and the department directory depend on it");
+    return fail("VALIDATION", "A category's slug cannot change: links and the department directory depend on it");
   }
 
   const result = await saveCategory(
@@ -84,6 +85,44 @@ export async function adminSetCategoryActive(slug: unknown, isActive: unknown): 
   return succeed({ changed: result === "changed" });
 }
 
+const taxSchema = z.object({
+  slug: schema.shape.slug,
+  hsn: z.string().trim().regex(HSN_PATTERN, "An HSN code is 4, 6 or 8 digits"),
+  /* As typed: a blank box must not read as 0%. */
+  ratePct: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(?:\.\d{1,2})?$/, "Enter the GST rate as a number, for example 18")
+    .transform(Number)
+    .refine((n) => n <= MAX_GST_PCT, `A GST rate above ${MAX_GST_PCT}% is not accepted`),
+  confirmedBy: z.string().trim().min(3, "Say who confirmed this, for example your accountant's name").max(200),
+  /** How many withdrawn approvals the operator has been shown and accepted. */
+  acceptWithdrawals: z.number().int().min(0).default(0),
+});
+
+/** Set or confirm a category's HSN and GST rate. Rules: lib/services/admin/category-tax.ts. */
+export async function adminSetCategoryTax(input: unknown): Promise<ActionResult<{ changed: boolean; reviewsWithdrawn: number }>> {
+  const admin = await getAdminUser();
+  if (!admin) return fail("FORBIDDEN", "Admin access required");
+  const parsed = taxSchema.safeParse(input);
+  if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Those details are not valid");
+  const { slug, acceptWithdrawals, ...tax } = parsed.data;
+
+  const result = await setCategoryTax(slug, tax, { id: admin.id, email: admin.email }, acceptWithdrawals);
+  if (!result.ok) {
+    if (result.code === "WITHDRAWS_REVIEWS") {
+      return fail("CONFLICT", "This change withdraws price approvals", undefined, { reviews: result.reviews });
+    }
+    if (result.code === "NOT_FOUND") return fail("NOT_FOUND", "That category no longer exists");
+    return fail("VALIDATION", "Those details are not valid");
+  }
+
+  revalidatePath("/admin/categories");
+  revalidatePath("/admin/listing");
+  revalidatePath("/", "layout");
+  return succeed({ changed: result.changed, reviewsWithdrawn: result.reviewsWithdrawn });
+}
+
 /**
  * "+ New category" on the product form (issue #7).
  *
@@ -91,7 +130,7 @@ export async function adminSetCategoryActive(slug: unknown, isActive: unknown): 
  * needs to select it, so a draft can be filed under it straight away while the
  * category itself stays off the storefront until the owner shows it on the
  * Categories page. It has no tax mapping until an HSN/GST rate is confirmed and
- * added in code; the form says "Not configured", and the publish check refuses
+ * set on that page; the form says "Not configured", and the publish check refuses
  * to sell anything in it until then (lib/services/admin/publish-guard.ts).
  * Nothing about a draft depends on either.
  *
@@ -138,11 +177,13 @@ export async function adminQuickAddCategory(input: unknown): Promise<
     },
     { id: admin.id, email: admin.email }
   );
-  const taxes = new Map(Object.entries(CATEGORY_TAX_CONFIGS));
-  const option = (c: { id: string; name: string; slug: string; group: string; isBulk: boolean; isActive: boolean }, existed: boolean) => ({
+  const option = (
+    { hsnCode, gstRateBps, ...c }: { id: string; name: string; slug: string; group: string; isBulk: boolean; isActive: boolean; hsnCode: string | null; gstRateBps: number | null },
+    existed: boolean
+  ) => ({
     ...c,
-    hsn: taxes.get(c.slug)?.hsn ?? null,
-    gstRatePct: taxes.get(c.slug)?.ratePct ?? null,
+    hsn: categoryTax({ hsnCode, gstRateBps })?.hsn ?? null,
+    gstRatePct: categoryTax({ hsnCode, gstRateBps })?.ratePct ?? null,
     typeLabel: productTypeLabel(c.slug),
     existed,
   });
@@ -152,7 +193,7 @@ export async function adminQuickAddCategory(input: unknown): Promise<
        shown, it keeps its own settings; nothing about it is changed here. */
     const existing = await db.category.findFirst({
       where: { OR: [{ slug }, { name: { equals: name, mode: "insensitive" } }] },
-      select: { id: true, name: true, slug: true, group: true, isBulk: true, isActive: true },
+      select: { id: true, name: true, slug: true, group: true, isBulk: true, isActive: true, ...CATEGORY_TAX_SELECT },
     });
     if (existing) return succeed(option(existing, true));
     return fail("CONFLICT", `The web address "${slug}" is already used by another category. Use a different name.`);
@@ -160,5 +201,5 @@ export async function adminQuickAddCategory(input: unknown): Promise<
 
   revalidatePath("/admin/categories");
   revalidatePath("/admin/listing");
-  return succeed(option({ id: result.id, name, slug, group: parsed.data.group, isBulk: false, isActive: false }, false));
+  return succeed(option({ id: result.id, name, slug, group: parsed.data.group, isBulk: false, isActive: false, hsnCode: null, gstRateBps: null }, false));
 }

@@ -5,8 +5,8 @@ import { computeGst } from "../tax";
 test("Checkout Math: Proportional discount and inclusive GST extraction on multi-item cart", () => {
   // Mock cart lines
   const lines = [
-    { title: "Cement", qty: 10, lineTotalPaise: 385000, categorySlug: "cement" }, // ₹3,850.00 inclusive of 28% GST
-    { title: "Paint", qty: 2, lineTotalPaise: 309800, categorySlug: "painting" },  // ₹3,098.00 inclusive of 18% GST
+    { title: "Cement", qty: 10, lineTotalPaise: 385000, tax: { hsn: "2523", ratePct: 28 } }, // ₹3,850.00 inclusive of 28% GST
+    { title: "Paint", qty: 2, lineTotalPaise: 309800, tax: { hsn: "3208", ratePct: 18 } },  // ₹3,098.00 inclusive of 18% GST
   ];
 
   const subtotalPaise = 385000 + 309800; // ₹6,948.00
@@ -33,7 +33,7 @@ test("Checkout Math: Proportional discount and inclusive GST extraction on multi
       }
     }
     const lineInclusiveTotal = Math.max(0, lineSubtotal - lineDiscount);
-    const lineGst = computeGst(lineInclusiveTotal, "Jammu & Kashmir", line?.categorySlug);
+    const lineGst = computeGst(lineInclusiveTotal, "Jammu & Kashmir", line?.tax);
 
     totalTaxPaise += lineGst?.taxPaise;
     totalCgstPaise += lineGst?.cgstPaise;

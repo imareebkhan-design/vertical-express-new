@@ -5,8 +5,6 @@ import { listProducts } from "../catalog";
 import { getSuggestions } from "../search";
 import { handleSearchClosest } from "@/lib/api/v1";
 import { approveTestProductsCreatedSince } from "../../../test-support/catalogue-fixtures";
-import { CATEGORY_TAX_CONFIGS } from "../tax";
-const syntheticCategorySlugs: string[] = [];
 const SUITE_START = new Date();
 let categoryId1: string;
 let categoryId2: string;
@@ -31,6 +29,8 @@ before(async () => {
     data: {
       name: "Tiling Materials",
       slug: `tiling-test-${Date.now()}`,
+      hsnCode: "3214",
+      gstRateBps: 1800,
       imageUrl: "/cat1.webp",
       seoTitle: "Tiling",
       seoDescription: "Tiling description",
@@ -42,15 +42,14 @@ before(async () => {
     data: {
       name: "Special Cement",
       slug: `cement-test-${Date.now()}`,
+      hsnCode: "2523",
+      gstRateBps: 2800,
       imageUrl: "/cat2.webp",
       seoTitle: "Cement",
       seoDescription: "Cement description",
     },
   });
   categoryId2 = cat2.id;
-  CATEGORY_TAX_CONFIGS[cat1.slug] = CATEGORY_TAX_CONFIGS.tiling;
-  CATEGORY_TAX_CONFIGS[cat2.slug] = CATEGORY_TAX_CONFIGS.cement;
-  syntheticCategorySlugs.push(cat1.slug, cat2.slug);
 
   // 2. Create test brands
   const br1 = await db.brand.create({
@@ -140,7 +139,6 @@ before(async () => {
 });
 
 after(async () => {
-  for (const slug of syntheticCategorySlugs) delete CATEGORY_TAX_CONFIGS[slug];
   // Cleanup test data
   if (variant1Id || variant2Id || variant3Id) {
     await db.inventory.deleteMany({

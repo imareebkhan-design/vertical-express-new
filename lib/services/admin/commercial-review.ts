@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@/prisma/generated/client/client";
 import { db } from "@/lib/db";
 import { recordAudit, type DbClient } from "@/lib/services/audit";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { priceProblem } from "@/lib/services/admin/variant-pricing";
 import { commercialReviewSchema, validateCommercialReadiness } from "@/lib/services/admin/commercial-readiness";
 
@@ -20,7 +20,7 @@ import { commercialReviewSchema, validateCommercialReadiness } from "@/lib/servi
  *   - it records that a named operator reviewed the offer AS IT NOW STANDS —
  *     unit, delivery class, every active SKU's price and MRP, and the HSN and
  *     GST rate checkout will charge. Nothing is entered here: prices are set on
- *     the price controls, tax in `lib/services/tax.ts`;
+ *     the price controls, tax at Admin → Categories;
  *   - the operator's screen sends back what it showed (`seen`). If the product
  *     has changed since, nothing is recorded — a review of a price nobody
  *     looked at is not a review;
@@ -52,7 +52,7 @@ export async function currentOffer(client: DbClient, productId: string): Promise
     select: {
       unitLabel: true,
       deliverySpeed: true,
-      category: { select: { slug: true } },
+      category: { select: CATEGORY_TAX_SELECT },
       variants: {
         where: { isActive: true },
         orderBy: { sku: "asc" },
@@ -61,7 +61,7 @@ export async function currentOffer(client: DbClient, productId: string): Promise
     },
   });
   if (!p) return null;
-  const tax = CATEGORY_TAX_CONFIGS[p.category.slug];
+  const tax = categoryTax(p.category);
   return { unitLabel: p.unitLabel, deliverySpeed: p.deliverySpeed, hsn: tax?.hsn ?? null, gstRatePct: tax?.ratePct ?? null, variants: p.variants };
 }
 
@@ -88,6 +88,8 @@ export async function recordCommercialReview(params: {
   return db.$transaction(async (tx) => {
     /* The same row lock every product edit takes, so a price change and a
        review are serialised: the review covers what is committed, or is stale. */
+    /* The category first, shared: its tax cannot change under the review (category-tax.ts). */
+    await tx.$queryRaw`SELECT c.id FROM categories c JOIN products p ON p.category_id = c.id WHERE p.id = ${params.productId}::uuid FOR SHARE OF c`;
     await tx.$queryRaw`SELECT id FROM products WHERE id = ${params.productId}::uuid FOR UPDATE`;
     const before = await tx.product.findUnique({ where: { id: params.productId }, select: { commercialReview: true } });
     const offer = await currentOffer(tx, params.productId);
