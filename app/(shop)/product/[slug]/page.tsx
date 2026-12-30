@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { preload } from "react-dom";
 import { productForPage } from "./data";
 import {
   getRelatedProducts,
@@ -9,6 +10,8 @@ import {
 import { ProductSwitcher } from "@/components/mobile/product/product-switcher";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { productJsonLd } from "@/lib/seo/structured-data";
+import { categoryImage } from "@/lib/merchandising/home";
+import { isGenericPlaceholder } from "@/components/ui/product-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +52,14 @@ export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
   const product = await productForPage(slug);
   if (!product) notFound();
+
+  /* A product with no photograph shows its category's picture, and it is the
+     largest thing on the screen. The switcher draws it only after the scripts
+     run, so ask for it now. */
+  if (product.images.every((i) => isGenericPlaceholder(i.url))) {
+    const picture = categoryImage(product.categorySlug);
+    if (picture) preload(picture.src, { as: "image", fetchPriority: "high" });
+  }
 
   /* Two different rails and they are not interchangeable. `related` is more of
      the same category, ordered by isDeal and ratingCount — and the ratings are

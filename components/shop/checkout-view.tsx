@@ -112,16 +112,14 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
       /* The server re-checked the applied coupon and it no longer qualifies
          (e.g. the basket changed): these totals are without it. Say so and stop
          sending it, rather than keep showing "applied". */
-      const revised = couponRevisionFromQuote(fresh, answered.couponCode, shownTotalRef.current);
+      /* Not while something is short: that quote prices only what this address
+         can have, so falling under a coupon's minimum may be temporary. */
+      const revised = fresh.unavailableItems.length > 0 ? null : couponRevisionFromQuote(fresh, answered.couponCode, shownTotalRef.current);
       if (revised) {
         setCouponRevision(revised);
         setAppliedCoupon(null);
         setCouponMsg(null);
       }
-      /* COD is the default, but when the server refuses it here the only
-         method that can place the order is online — leaving COD selected made
-         "Place order" a dead end. */
-      if (!fresh.codAllowed) setMethod((m) => (m === "cod" ? "online" : m));
     }
   );
 
@@ -130,12 +128,14 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
      or picks another address; until then there is no amount to pay. */
   const short = totals?.serviceable ? totals.unavailableItems : [];
   const payable = totals !== null && short.length === 0;
+  /* Cash was chosen and is not allowed for this order. The customer picks again; it is never switched for them. */
+  const codLost = method === "cod" && !!totals && !totals.codAllowed;
   /* The basket as this address can have it: the cart on its own judges stock at
      the default site, which may be served from another store. */
   const lines = (totals?.lines ?? summary.lines).filter((l) => l.inStock);
 
   useEffect(() => {
-    if (totals) shownTotalRef.current = totals.totalPaise;
+    if (totals && totals.unavailableItems.length === 0) shownTotalRef.current = totals.totalPaise;
   }, [totals]);
 
   if (!loaded) return loadFailed ? <CartLoadError onRetry={refresh} /> : <CartLoading />;
@@ -164,7 +164,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
       setError(QUOTE_NOT_CURRENT);
       return;
     }
-    if (method === "cod" && totals && !totals.codAllowed) {
+    if (codLost) {
       setError("Pay on delivery isn't available right now");
       return;
     }
@@ -325,7 +325,8 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-6">
+      {/* While an order is unanswered nothing here may change: "Try again" sends that order, so the screen must keep showing it. */}
+      <div className={cn("space-y-6", unconfirmed && "opacity-60")} inert={!!unconfirmed}>
         {/* The design leads with the site, not the account — a contractor is
             buying for a place, and the address is the thing that changes. */}
         <Section step={1} title="Delivery site">
@@ -497,6 +498,11 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
                 shipment — so it quoted a number the customer could hold us to
                 and we would miss. It also said "second driver" for any shipment
                 after the first. */}
+            {codLost && (
+              <p role="alert" className="text-sm font-bold text-danger">
+                Cash on delivery isn&rsquo;t available for this order. Choose another way to pay.
+              </p>
+            )}
             {method === "cod" && !codDisabled && (
               <CodSplitNotice shipments={shipments} />
             )}
@@ -552,7 +558,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
           </div>
 
           {/* Coupon Code Section */}
-          <div className="mt-4 border-t border-hairline-border pt-4">
+          <div className="mt-4 border-t border-hairline-border pt-4" inert={!!unconfirmed}>
             <label className="block text-xs font-extrabold uppercase text-neutral-500 mb-1.5">
               Promo Code
             </label>
@@ -666,7 +672,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
           )}
           {unconfirmed && !paymentCheck && (
             <div className="mt-4">
-              <UnconfirmedOrder retrying={placing} onRetry={() => send(unconfirmed)} />
+              <UnconfirmedOrder sent={unconfirmed} addresses={addresses} retrying={placing} onRetry={() => send(unconfirmed)} />
             </div>
           )}
           {short.length > 0 && (
@@ -679,7 +685,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
             size="lg"
             className="mt-3 w-full"
             onClick={submit}
-            disabled={placing || !!paymentCheck || !!unconfirmed || saving || !canSubmit || !payable}
+            disabled={placing || !!paymentCheck || !!unconfirmed || codLost || saving || !canSubmit || !payable}
           >
             {placing ? <Loader2 className="animate-spin" /> : "Place order"}
           </Button>

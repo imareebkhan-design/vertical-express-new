@@ -35,6 +35,8 @@ let placeAnswer: (input: Record<string, unknown>) => Promise<unknown>;
 let placed: Record<string, unknown>[] = [];
 let quotes: string[] = [];
 let stock = 999;
+let cod = false;
+let couponRejection: CheckoutTotals["couponRejection"] = null;
 let serverQty = 10;
 let updates: Record<string, unknown>[] = [];
 let pushed: string[] = [];
@@ -45,9 +47,9 @@ const totals = (): CheckoutTotals => {
   return {
     subtotalPaise: 10000 * available, deliveryFeePaise: 0,
     express: { available: false, reason: "no_price", feePaise: null, eligibleVariantIds: [], ineligibleVariantIds: ["v1"] },
-    expressChosen: false, discountPaise: 0, couponDeliveryWaivedPaise: 0, couponRejection: null, taxPaise: 0,
+    expressChosen: false, discountPaise: 0, couponDeliveryWaivedPaise: 0, couponRejection, taxPaise: 0,
     gst: { ratePct: 28, hsn: "2523", taxPaise: 0, cgstPaise: 0, sgstPaise: 0, igstPaise: 0, intraState: true },
-    totalPaise: 10000 * available, etaMinutes: null, serviceable: true, codAllowed: false, placeOfSupplyState: "Jammu & Kashmir",
+    totalPaise: 10000 * available, etaMinutes: null, serviceable: true, codAllowed: cod, placeOfSupplyState: "Jammu & Kashmir",
     unavailableLines: short ? ["OPC 53 Cement"] : [],
     unavailableItems: short ? [{ itemId: "i1", variantId: "v1", title: "OPC 53 Cement", variantName: "50 kg", unitLabel: "per bag", requested: serverQty, available }] : [],
     lines: [line(available, { requestedQty: serverQty })],
@@ -57,7 +59,7 @@ const actions = {
   getCheckoutTotals: async (pincode: string) => { quotes.push(`${pincode}:${serverQty}`); return { ok: true, data: totals() }; },
   placeOrder: async (input: Record<string, unknown>) => { placed.push(input); return placeAnswer(input); },
   confirmRazorpayPayment: async () => { throw new Error("unused"); },
-  validateCoupon: async () => { throw new Error("unused"); },
+  validateCoupon: async () => ({ ok: true, data: {} }),
   checkPaymentStatus: async () => ({ ok: true, data: { state: "unpaid" } }),
 };
 const cartActions = {
@@ -84,14 +86,14 @@ before(async () => {
 afterEach(() => {
   cleanup();
   document.getElementById("razorpay-checkout-js")?.remove();
-  placed = []; quotes = []; updates = []; pushed = []; stock = 999; serverQty = 10;
+  placed = []; quotes = []; updates = []; pushed = []; stock = 999; serverQty = 10; cod = false; couponRejection = null;
   window.history.replaceState(null, "", "/checkout");
 });
 
 const tick = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 const router = { push: (p: string) => { pushed.push(p); }, replace: () => {}, refresh: () => {}, prefetch: () => {}, back: () => {}, forward: () => {} };
 const text = () => document.body.textContent ?? "";
-const place = () => screen.queryByRole("button", { name: /place order/i }) as HTMLButtonElement | null;
+const place = () => screen.queryByRole("button", { name: /place order|confirm cod order/i }) as HTMLButtonElement | null;
 async function open(view: "desktop" | "phone") {
   render(<AppRouterContext.Provider value={router as never}><CartStateProvider actions={cartActions}>{views[view]()}</CartStateProvider></AppRouterContext.Provider>);
   await tick(30);
@@ -108,9 +110,11 @@ for (const view of ["desktop", "phone"] as const) {
     assert.ok(screen.getByRole("link", { name: "Check my orders" }));
     assert.equal(place()!.disabled, true, "a new request cannot be made while the first is unanswered");
 
-    /* The customer picks another site, then retries: the retry is still the first request. */
-    await click(screen.getByText(/Site b/));
-    await tick(20);
+    /* What was sent is named, and the choices are frozen, so the screen cannot show another order than the retry sends. */
+    assert.match(text(), /The order we sent: to Plot 1, 190001 · paying online · ₹1,000/);
+    assert.ok(screen.getByText(/Site b/).closest("[inert]"), "the address cannot be changed");
+    assert.ok(screen.getByLabelText("Coupon code").closest("[inert]"), "nor the coupon");
+    assert.equal(screen.getByRole("button", { name: "Try again" }).closest("[inert]"), null);
     serverQty = 0; // the first request had in fact emptied the cart
     await act(async () => { window.dispatchEvent(new window.Event("focus")); });
     await tick(20);
@@ -137,6 +141,34 @@ for (const view of ["desktop", "phone"] as const) {
     assert.doesNotMatch(text(), /Only 4 of 10/);
     assert.match(text(), /₹400/);
     assert.equal(place()!.disabled, false);
+  });
+
+  test(`${view}: cash that stops being allowed is never switched to paying online`, async () => {
+    cod = true;
+    await open(view);
+    await click(screen.getByText(/Cash on delivery|Pay on Delivery/));
+    await tick(10);
+    cod = false;
+    await click(screen.getByText(/Site b/));
+    await tick(30);
+    assert.match(text(), /Cash on delivery isn’t available for this order\. Choose another way to pay\./);
+    assert.equal(place()!.disabled, true);
+    await click(screen.getByText(/Pay online/i));
+    assert.equal(place()!.disabled, false);
+    assert.equal(placed.length, 0);
+  });
+
+  test(`${view}: a coupon survives an address that can supply only part of the order`, async () => {
+    await open(view);
+    fireEvent.change(screen.getByLabelText("Coupon code"), { target: { value: "SAVE10" } });
+    await click(screen.getByRole("button", { name: "Apply" }));
+    await tick(20);
+    stock = 4;
+    couponRejection = "below_minimum";
+    await click(screen.getByText(/Site b/));
+    await tick(30);
+    assert.match(text(), /SAVE10/);
+    assert.doesNotMatch(text(), /no longer/);
   });
 
   test(`${view}: stock that ran out at placement is asked about again, not left as a dead end`, async () => {

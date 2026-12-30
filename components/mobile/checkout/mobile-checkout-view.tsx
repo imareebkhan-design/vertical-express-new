@@ -169,16 +169,14 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
       /* The server re-checked the applied coupon and it no longer qualifies
          (e.g. the basket changed): these totals are without it. Say so and
          stop sending it, rather than keep showing "applied". */
-      const revised = couponRevisionFromQuote(fresh, answered.couponCode, shownTotalRef.current);
+      /* Not while something is short: that quote prices only what this address
+         can have, so falling under a coupon's minimum may be temporary. */
+      const revised = fresh.unavailableItems.length > 0 ? null : couponRevisionFromQuote(fresh, answered.couponCode, shownTotalRef.current);
       if (revised) {
         setCouponRevision(revised);
         setAppliedCoupon(null);
         setCouponMsg(null);
       }
-      /* COD is the default; when the server refuses it here, online is the
-         only method that can place the order — otherwise the main button
-         reads "Confirm COD Order" and can only fail. */
-      if (!fresh.codAllowed) setPaymentMethod((m) => (m === "cod" ? "online" : m));
     }
   );
   /* The warehouse serving this address cannot supply every line in full (the
@@ -186,6 +184,8 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
      or picks another address; until then there is no amount to pay. */
   const short = totals?.serviceable ? totals.unavailableItems : [];
   const payable = totals !== null && short.length === 0;
+  /* Cash was chosen and is not allowed for this order. The customer picks again; it is never switched for them. */
+  const codLost = paymentMethod === "cod" && !!totals && !totals.codAllowed;
   /* The basket as this address can have it: the cart on its own judges stock at
      the default site, which may be served from another store. */
   const lines = (totals?.lines ?? summary.lines).filter((l) => l.inStock);
@@ -203,7 +203,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
   }, [selectedAddressId, appliedCoupon, wantsExpress]);
 
   useEffect(() => {
-    if (totals) shownTotalRef.current = totals.totalPaise;
+    if (totals && totals.unavailableItems.length === 0) shownTotalRef.current = totals.totalPaise;
   }, [totals]);
 
   // Launch Razorpay gateway window
@@ -291,7 +291,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
       setError(QUOTE_NOT_CURRENT);
       return;
     }
-    if (paymentMethod === "cod" && totals && !totals.codAllowed) {
+    if (codLost) {
       setError("Cash on delivery isn't available right now");
       return;
     }
@@ -547,8 +547,10 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         )}
 
         <CartNoticeBar />
-        {unconfirmed && !paymentCheck && <UnconfirmedOrder retrying={placing} onRetry={() => send(unconfirmed)} />}
+        {unconfirmed && !paymentCheck && <UnconfirmedOrder sent={unconfirmed} addresses={addresses} retrying={placing} onRetry={() => send(unconfirmed)} />}
 
+        {/* While an order is unanswered nothing below may change: "Try again" sends that order, so the screen must keep showing it. */}
+        <div className={cn("space-y-4", unconfirmed && "opacity-60")} inert={!!unconfirmed}>
         {!loaded && (loadFailed ? <CartLoadError onRetry={refresh} /> : <CartLoading />)}
 
         {/* Without this a phone-only customer places an order and hears nothing
@@ -838,8 +840,8 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               )}
             </div>
             {!totals.codAllowed && (
-              <span className="text-xs text-danger font-bold mt-1 block">
-                Cash on delivery isn&apos;t available right now
+              <span role={codLost ? "alert" : undefined} className="text-xs text-danger font-bold mt-1 block">
+                {codLost ? "Cash on delivery isn\u2019t available for this order. Choose another way to pay." : "Cash on delivery isn\u2019t available right now"}
               </span>
             )}
           </div>
@@ -889,6 +891,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* Sticky Bottom Place Order CTA */}
@@ -915,7 +918,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           ) : (
           <button
             onClick={handlePlaceOrder}
-            disabled={placing || !!paymentCheck || !!unconfirmed || saving || !canSubmit}
+            disabled={placing || !!paymentCheck || !!unconfirmed || codLost || saving || !canSubmit}
             className="flex h-12 items-center justify-center rounded-xl bg-brand-deep px-8 text-xs font-extrabold text-white shadow-md hover:opacity-95 active:scale-98 disabled:opacity-50"
           >
             {placing ? (

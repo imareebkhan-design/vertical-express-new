@@ -19,8 +19,9 @@ export function withShipments(summary: Awaited<ReturnType<typeof getCartSummary>
     ...summary,
     orderingOpen: orderingOpen(),
     shipments: planShipments(
-      /* Only what will be delivered: checkout never puts an unavailable line in a shipment. */
-      summary.lines.filter((l) => l.inStock).map((l) => ({ ref: l.itemId, qty: l.qty, categoryIsBulk: l.categoryIsBulk, deliverySpeed: l.deliverySpeed }))
+      /* Every line, in stock or not: an app shows no split at all when the plan
+         leaves out a line it holds. Checkout refuses until shortages are settled. */
+      summary.lines.map((l) => ({ ref: l.itemId, qty: l.qty, categoryIsBulk: l.categoryIsBulk, deliverySpeed: l.deliverySpeed }))
     ).map((s) => ({ sequence: s.sequence, speedClass: s.speedClass, itemIds: s.lines.map((l) => l.ref) })),
   };
 }

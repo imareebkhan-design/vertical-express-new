@@ -24,7 +24,7 @@ billing, not this API.)
 | GET | `/api/v1/serviceability/:pincode` | none | — | `{serviceable, etaMinutes, deliveryFeePaise, codAllowed}` | 400 |
 | POST | `/api/v1/cart/items` | Bearer | `{variantId, qty}` | `CartSummary` | 400, 401, 404, 409 |
 | GET | `/api/v1/cart` | Bearer | — | `CartSummary` | 401 |
-| PATCH | `/api/v1/cart/items/:itemId` | Bearer | `{qty}` (0 removes) | `{summary, adjustment?}` — `adjustment` when clamped to stock | 400, 401, 404 |
+| PATCH | `/api/v1/cart/items/:itemId` | Bearer | `{qty, pincode?}` (0 removes; `pincode` judges stock at that delivery site) | `{summary, adjustment?}` — `adjustment` when clamped to stock | 400, 401, 404 |
 | DELETE | `/api/v1/cart/items/:itemId` | Bearer | — | `CartSummary` | 401 |
 | GET | `/api/v1/addresses` | Bearer | — | caller's addresses | 401 |
 | POST | `/api/v1/addresses` | Bearer | address (`addressInputSchema`) | `{id, serviceable}` | 400 (`field`), 401 |
@@ -32,7 +32,7 @@ billing, not this API.)
 | POST | `/api/v1/checkout/orders` | Bearer | `{addressId, paymentMethod:"online"\|"cod", idempotencyKey, couponCode?, notes?, wantsExpress?}` | `{orderNo, status, razorpay:{orderId,amountPaise,keyId}\|null}` | 400, 401, 404, 409, 422 |
 | GET | `/api/v1/checkout/orders?idempotencyKey=` | Bearer | key (8–80 chars) | order detail for the caller's order created with that key (read-only; recovery after a lost `place-order` response) | 400, 401, 404 |
 | POST | `/api/v1/orders/:orderNo/confirm-payment` | Bearer | `{razorpayOrderId, razorpayPaymentId, signature}` | `{orderNo, status:"confirmed"}` | 400, 401, 402, 409 (`metadata.reason:"LATE_PAYMENT"` — paid after the order expired; recorded, refund under review, do not pay again) |
-| GET | `/api/v1/orders` | Bearer | `?page` | `{orders, total, page, perPage}` | 401 |
+| GET | `/api/v1/orders` | Bearer | `?page`, `?status=active\|delivered\|cancelled` | `{orders, total, page, perPage}` | 401 |
 | GET | `/api/v1/orders/:orderNo` | Bearer | — | order detail + `events`; `razorpay` while `pending_payment` | 401, 404 |
 
 ## Payment
@@ -67,3 +67,21 @@ never downgrades an already-captured payment.
 
 Guest carts, coupons UI, order cancel/reorder, address edit/delete, wishlist,
 search suggestions, order-confirmation email for phone-only accounts.
+
+## Additive fields, December 2026
+
+Older clients can ignore these; none was removed or renamed.
+
+- **Cart line** `requestedQty`, `availableStock`: what the customer asked for and what the serving
+  warehouse has. `qty` stays the quantity that can be supplied. Reading a cart no longer rewrites the
+  stored quantity, so `requestedQty > qty` means the customer still has to choose.
+- **Checkout totals** `unavailableItems[]` (`itemId, variantId, title, variantName, unitLabel, requested,
+  available`) beside the existing `unavailableLines[]`. While either is non-empty there is no payable
+  total and `POST /checkout/orders` refuses.
+- **Reorder** answers `{...cart, reorder: {added, skipped[], repriced[]}}`.
+- **Orders** `?status=` filters before paging. **Products** `?stock=in`; items carry `variantName` and
+  `variantCount`.
+
+**Compatibility.** An app built before these fields shows the supplied quantity in the cart, then at
+checkout says the item "isn't in stock ... choose another address", because it cannot offer the choice.
+Release the app that reads `requestedQty` with, or straight after, this server.
