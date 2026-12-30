@@ -220,6 +220,9 @@ function config(phase: string): NextConfig {
   const isDev = phase === PHASE_DEVELOPMENT_SERVER;
 
   return {
+    /* No reason to tell a scanner which framework serves the site. */
+    poweredByHeader: false,
+
     async headers() {
       return [{ source: "/(.*)", headers: securityHeaders(isDev) }];
     },
