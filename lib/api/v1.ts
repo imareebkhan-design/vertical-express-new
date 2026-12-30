@@ -364,9 +364,9 @@ export async function handleGetCart(request: Request, deps: ApiDeps = {}): Promi
   );
 }
 
-const qtySchema = z.object({ qty: z.number().int().min(0).max(999) });
+const qtySchema = z.object({ qty: z.number().int().min(0).max(999), pincode: pincodeSchema.optional() });
 
-/** PATCH /api/v1/cart/items/:itemId  { qty } — 0 removes. */
+/** PATCH /api/v1/cart/items/:itemId  { qty, pincode? } — 0 removes; `pincode` is the chosen delivery site. */
 export async function handleUpdateCartItem(
   request: Request,
   itemId: string,
@@ -376,7 +376,7 @@ export async function handleUpdateCartItem(
     const body = qtySchema.safeParse(await readJson(request));
     if (!body.success) return apiFail("VALIDATION", "Invalid quantity", { field: "qty" });
     try {
-      const res = await updateItemQty(userId, null, itemId, body.data.qty);
+      const res = await updateItemQty(userId, null, itemId, body.data.qty, body.data.pincode);
       return apiOk({ ...res, summary: withShipments(res.summary) });
     } catch (error) {
       captureException(error, { itemId });

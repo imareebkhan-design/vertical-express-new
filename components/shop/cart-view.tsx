@@ -4,8 +4,12 @@ import { cn } from "@/lib/utils";
 import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, Minus, Plus, Trash2 } from "lucide-react";
-import { useCart } from "@/hooks/use-cart";
+import { Trash2 } from "lucide-react";
+import { useCart } from "@/components/shop/cart-provider";
+import { CartNoticeBar } from "@/components/shop/cart-notice";
+import { QuantityStepper } from "@/components/shop/quantity-stepper";
+import { StockShortfall, lineLabel, variantDetail } from "@/components/shop/stock-shortfall";
+import { splitCartByStock, CART_SHORTFALL_HINT, CART_SHORTFALL_HEADING } from "@/lib/cart-availability";
 import { formatPaise } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shop/empty-state";
@@ -19,7 +23,7 @@ import { ORDERING_CLOSED_MESSAGE } from "@/lib/commerce-mode";
 
 /** Full cart page body — reads the live server cart from context. */
 export function CartView() {
-  const { summary, loaded, loadFailed, refresh, updateItem, removeItem, pending } = useCart();
+  const { summary, loaded, loadFailed, refresh, updateItem, removeItem, saving } = useCart();
   const orderingOpen = useOrderingOpen();
 
   if (!loaded) return loadFailed ? <CartLoadError onRetry={refresh} /> : <CartLoading />;
@@ -35,11 +39,12 @@ export function CartView() {
   }
 
   const { subtotalPaise } = summary;
+  const { available, short } = splitCartByStock(summary.lines);
 
   /* The same rule checkout persists — see lib/cart-shipments.ts. Grouping here
      with a private copy of the rule is how the cart ends up promising a split
      that does not happen. */
-  const shipments = groupCartByShipment(summary.lines);
+  const shipments = groupCartByShipment(available);
   const total = shipments.length;
 
   return (
@@ -47,7 +52,16 @@ export function CartView() {
       {/* Line items */}
       <div>
         {/* Lead line: state the split before the items, the way the design does. */}
-        <p className="mb-5 text-[14.5px] font-medium leading-[22px] text-ink-700">
+        <CartNoticeBar className="mb-5" />
+        <StockShortfall
+          items={short}
+          heading={CART_SHORTFALL_HEADING}
+          hint={CART_SHORTFALL_HINT}
+          onOrderAvailable={updateItem}
+          onRemove={removeItem}
+          className="mb-5"
+        />
+        {available.length > 0 && <p className="mb-5 text-[14.5px] font-medium leading-[22px] text-ink-700">
           {summary.count} {summary.count === 1 ? "item" : "items"}
           {total > 1 ? (
             <>
@@ -60,7 +74,7 @@ export function CartView() {
           ) : (
             "."
           )}
-        </p>
+        </p>}
 
         <div className="space-y-6">
           {shipments.map((group) => (
@@ -123,37 +137,22 @@ export function CartView() {
                       >
                         {line.title}
                       </Link>
+                      {variantDetail(line) && <p className="mt-0.5 text-[13px] font-medium text-ink-700">{variantDetail(line)}</p>}
                     </div>
                     <button
                       onClick={() => removeItem(line.itemId)}
-                      aria-label={`Remove ${line.title}`}
-                      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-ink-500 transition-colors hover:bg-danger/5 hover:text-danger"
+                      aria-label={`Remove ${lineLabel(line)}`}
+                      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-500 transition-colors hover:bg-danger/5 hover:text-danger"
                     >
                       <Trash2 className="size-4" />
                     </button>
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between pt-2">
-                    <div className="flex items-center rounded-[8px] border border-hairline-border bg-surface-soft/40">
-                      <button
-                        onClick={() => updateItem(line.itemId, line.qty - 1)}
-                        className="grid size-8 cursor-pointer place-items-center rounded-l-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300"
-                        aria-label="Decrease quantity"
-                      >
-                        <Minus className="size-3.5" />
-                      </button>
-                      <span className="w-9 text-center text-sm font-extrabold">{line.qty}</span>
-                      <button
-                        onClick={() => updateItem(line.itemId, line.qty + 1)}
-                        className="grid size-8 cursor-pointer place-items-center rounded-r-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300"
-                        aria-label="Increase quantity"
-                      >
-                        <Plus className="size-3.5" />
-                      </button>
-                    </div>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <QuantityStepper value={line.qty} label={lineLabel(line)} onChange={(qty) => updateItem(line.itemId, qty)} />
                     <div className="text-right">
-                      <p className="text-base font-extrabold">{formatPaise(line.lineTotalPaise)}</p>
-                      <p className="text-[11px] font-semibold text-neutral-400">
+                      <p className="text-base font-extrabold tabular-nums">{saving ? "Updating…" : formatPaise(line.lineTotalPaise)}</p>
+                      <p className="text-xs font-semibold text-ink-500">
                         {formatPaise(line.unitPricePaise)} {line.unitLabel}
                       </p>
                     </div>
@@ -175,7 +174,7 @@ export function CartView() {
           <dl className="mt-4 space-y-2.5 text-[13.5px] font-bold">
             <div className="flex justify-between">
               <dt className="text-ink-500">Items ({summary.count})</dt>
-              <dd className="tabular-nums text-ink">{formatPaise(subtotalPaise)}</dd>
+              <dd className="tabular-nums text-ink">{saving ? "Updating…" : formatPaise(subtotalPaise)}</dd>
             </div>
             {/* The artboard bills delivery per shipment (₹49 fast, ₹299 heavy),
                 and both figures are unconfirmed in the placeholder register.
@@ -196,15 +195,18 @@ export function CartView() {
           </dl>
           <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4 text-lg font-extrabold text-ink">
             <span>
-              To pay
+              Subtotal
               <span className="ml-2 text-[11px] font-semibold text-ink-500">Includes GST</span>
             </span>
-            <span className="tabular-nums">{formatPaise(subtotalPaise)}</span>
+            <span className="tabular-nums" aria-live="polite">{saving ? "Updating…" : formatPaise(subtotalPaise)}</span>
           </div>
           {/* COMMERCE_MODE=catalogue: a cart from before the switch can still be
               seen and emptied; checkout says it is closed instead of being offered. */}
           {!orderingOpen ? (
             <p className="mt-5 text-sm font-semibold text-ink-700">{ORDERING_CLOSED_MESSAGE}</p>
+          ) : saving ? (
+            /* A quantity on screen that is not saved yet must not be taken to checkout. */
+            <Button size="lg" disabled className="mt-5 w-full h-12 rounded-full font-bold">Updating cart…</Button>
           ) : (
           <Link href="/checkout" className="mt-5 block no-underline">
             <Button size="lg" className="w-full h-12 rounded-full font-bold">
@@ -214,7 +216,7 @@ export function CartView() {
                   button on the site, promising the thing the very next screen
                   withdraws. The mobile cart already said "Checkout"; the two
                   now agree, and agree with what happens. */}
-              {pending ? <Loader2 className="animate-spin" /> : "Checkout"}
+              Checkout
             </Button>
           </Link>
           )}

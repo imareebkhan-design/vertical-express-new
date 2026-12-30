@@ -9,11 +9,14 @@ import { triggerHaptic } from "@/lib/native/haptics";
 import { groupCartByShipment } from "@/lib/cart-shipments";
 import { CartShipmentGroups } from "@/components/mobile/cart/cart-shipment-groups";
 import { CartLoadError } from "@/components/shop/cart-load-error";
+import { CartNoticeBar } from "@/components/shop/cart-notice";
+import { StockShortfall } from "@/components/shop/stock-shortfall";
+import { splitCartByStock, CART_SHORTFALL_HINT, CART_SHORTFALL_HEADING } from "@/lib/cart-availability";
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
 import { ORDERING_CLOSED_MESSAGE } from "@/lib/commerce-mode";
 
 export function MobileCartView() {
-  const { summary, loaded, loadFailed, refresh, updateItem, removeItem, pending } = useCart();
+  const { summary, loaded, loadFailed, refresh, updateItem, removeItem, saving } = useCart();
   const orderingOpen = useOrderingOpen();
   const [refreshing, setRefreshing] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -67,22 +70,10 @@ export function MobileCartView() {
     }
   };
 
-  const handleQtyDecrease = async (itemId: string, currentQty: number) => {
-    if (pending) return;
+  const handleQuantity = async (itemId: string, qty: number) => {
     triggerHaptic("light");
-
-    if (currentQty > 1) {
-      await updateItem(itemId, currentQty - 1);
-    } else {
-      await removeItem(itemId);
-    }
-  };
-
-  const handleQtyIncrease = async (itemId: string, currentQty: number) => {
-    if (pending) return;
-    triggerHaptic("light");
-
-    await updateItem(itemId, currentQty + 1);
+    if (qty > 0) await updateItem(itemId, qty);
+    else await removeItem(itemId);
   };
 
   const handleItemRemove = async (itemId: string) => {
@@ -95,6 +86,7 @@ export function MobileCartView() {
   if (!mounted || !loaded) return <CartSkeleton />;
 
   const isEmpty = !summary || summary.lines.length === 0;
+  const { available, short } = splitCartByStock(summary.lines);
 
   return (
     <div
@@ -156,13 +148,20 @@ export function MobileCartView() {
           </div>
         ) : (
           <div className="p-4 space-y-4">
+            <CartNoticeBar />
+            <StockShortfall
+              items={short}
+              heading={CART_SHORTFALL_HEADING}
+              hint={CART_SHORTFALL_HINT}
+              onOrderAvailable={handleQuantity}
+              onRemove={handleItemRemove}
+            />
             {/* One card per shipment — the split checkout persists (W-18). */}
             <CartShipmentGroups
-              shipments={groupCartByShipment(summary.lines)}
+              shipments={groupCartByShipment(available)}
               count={summary.count}
-              pending={pending}
-              onDecrease={handleQtyDecrease}
-              onIncrease={handleQtyIncrease}
+              saving={saving}
+              onQuantity={handleQuantity}
               onRemove={handleItemRemove}
             />
 
@@ -187,7 +186,8 @@ export function MobileCartView() {
           <div>
             <span className="text-[10px] font-extrabold text-ink/40 uppercase block leading-none">Cart Subtotal</span>
             <span className="text-base font-extrabold text-ink mt-1.5 block leading-none">
-              {formatPaise(summary.lines.reduce((s, l) => s + l.lineTotalPaise, 0))}
+              {/* The server's own subtotal: adding the lines up here counted what cannot be supplied. */}
+              {saving ? "Updating…" : formatPaise(summary.subtotalPaise)}
             </span>
             <span className="text-[9px] text-ink/40 font-semibold mt-1 block">
               Includes GST · delivery calculated at checkout
@@ -197,6 +197,10 @@ export function MobileCartView() {
           {/* COMMERCE_MODE=catalogue: checkout is closed; say so instead of offering it. */}
           {!orderingOpen ? (
             <p className="max-w-[55%] text-[11px] font-semibold leading-snug text-ink/70">{ORDERING_CLOSED_MESSAGE}</p>
+          ) : saving ? (
+            <button type="button" disabled className="flex h-12 items-center justify-center rounded-xl bg-brand-deep px-6 text-sm font-extrabold text-white opacity-60">
+              Updating cart…
+            </button>
           ) : (
           <Link
             href="/checkout"

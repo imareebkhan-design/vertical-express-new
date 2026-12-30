@@ -6,7 +6,7 @@ import { ORDERING_CLOSED, orderingOpen } from "@/lib/commerce-mode";
 import { Prisma } from "@/prisma/generated/client/client";
 import { db } from "@/lib/db";
 import { SERVICEABLE_WHERE } from "@/lib/serviceable-where";
-import { getCartSummary, type CartSummary } from "@/lib/services/cart";
+import { getCartSummary, type CartLine, type CartSummary } from "@/lib/services/cart";
 import { assertCheckoutCatalogue } from "@/lib/services/checkout-catalogue";
 import { resolveCoupon, redeemCoupon } from "@/lib/services/coupon-eligibility";
 import type { CouponRefusal } from "@/lib/coupon-refusal";
@@ -75,6 +75,12 @@ export interface CheckoutTotals {
    * available, so they are not an amount to pay.
    */
   unavailableItems: UnavailableItem[];
+  /**
+   * The cart as this address can have it. The cart on its own is priced from the
+   * default site's store; a checkout that listed those lines beside this
+   * address's total could show a different quantity from the one being bought.
+   */
+  lines: CartLine[];
 }
 
 export interface UnavailableItem {
@@ -257,6 +263,7 @@ export async function computeTotals(
     placeOfSupplyState: supplyState,
     unavailableLines: unavailableItems.map((l) => l.title),
     unavailableItems,
+    lines: cart.lines,
     /*
        Two gates, and both must open.
 

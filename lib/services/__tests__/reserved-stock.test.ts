@@ -37,7 +37,7 @@ test("checkout quotes and sells only the serving warehouse's unreserved units", 
   const where = { id: inventory.id };
   const cart = await getCartSummary(users[0], null);
   await db.inventory.update({ where, data: { qtyOnHand: 1, qtyReserved: 2 } });
-  const quote = async (qty: number) => computeTotals({ ...cart, lines: [{ ...cart.lines[0], qty }] }, pincode);
+  const quote = async (qty: number) => computeTotals({ ...cart, lines: [{ ...cart.lines[0], qty, requestedQty: qty }] }, pincode);
   assert.deepEqual((await quote(1)).unavailableLines, [fixture.product.title]);
   // Commercial readiness excludes an inconsistent inventory row from the cart.
   await assert.rejects(placeOrder({ userId: users[0], addressId: addresses[0], paymentMethod: "dummy" }), /CART_EMPTY/);

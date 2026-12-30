@@ -51,7 +51,7 @@ test("pressing + writes once and the screen never shows the old quantity again",
   const plus = screen.getByRole("button", { name: "Increase Paint tin" });
   const shown: string[] = [];
   await act(async () => { plus.click(); });
-  for (let i = 0; i < 12; i++) { await tick(100); shown.push(plus.parentElement?.textContent ?? ""); }
+  for (let i = 0; i < 12; i++) { await tick(100); shown.push(plus.parentElement?.querySelector("input")?.value ?? ""); }
   assert.deepEqual(updates, [2]);
   assert.equal(server, 2);
   assert.ok(shown.every((s) => /2/.test(s)), `quantity flipped back: ${shown.join(" | ")}`);

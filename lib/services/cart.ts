@@ -349,7 +349,9 @@ export async function updateItemQty(
   userId: string | null,
   anonId: string | null,
   itemId: string,
-  qty: number
+  qty: number,
+  /** The delivery site, when one is chosen: "order the 4 available" is judged where the 4 were offered. */
+  pincode?: string | null
 ): Promise<UpdateCartQtyResult> {
   const cart = await findCart(userId, anonId);
   if (!cart) return { summary: await emptySummary() };
@@ -364,7 +366,7 @@ export async function updateItemQty(
     return { summary: await getCartSummary(userId, anonId) };
   }
 
-  const warehouseId = await resolveWarehouseId(userId);
+  const warehouseId = await resolveWarehouseId(userId, pincode);
   const inv = await db.inventory.findUnique({
     where: { variantId_warehouseId: { variantId: item.variantId, warehouseId } },
   });
@@ -388,7 +390,7 @@ export async function updateItemQty(
       status: "limited",
       available,
       requested: qty,
-      message: `Only ${available} items are available.`,
+      message: `Only ${available} available, so your cart has ${available}, not ${qty}.`,
     };
   } else {
     await db.cartItem.update({ where: { id: itemId }, data: { qty } });

@@ -43,14 +43,37 @@ interface CartContextValue {
   count: number;
   pending: boolean;
   lastAddedTitle: string | null;
+  /**
+   * True from the tap until the server has answered: a quantity on screen that
+   * is not saved yet. `pending` misses the 400 ms the write waits for further
+   * taps, so checkout could be opened on the old quantity. Screens hold
+   * checkout, and do not show a subtotal, while this is true.
+   */
+  saving: boolean;
+  /** Why the last cart change did not happen as asked. Every failure used to be silent. */
+  notice: CartNotice | null;
+  dismissNotice: () => void;
   addItem: (variantId: string, qty: number, title?: string) => Promise<boolean>;
-  updateItem: (itemId: string, qty: number) => Promise<void>;
+  /** `pincode`: the delivery site, when one is chosen (checkout), so stock is judged there. */
+  updateItem: (itemId: string, qty: number, pincode?: string) => Promise<void>;
   removeItem: (itemId: string) => Promise<void>;
   refresh: () => Promise<void>;
   /** Wishlist product ids for the signed-in user (empty for guests). */
   wishlistIds: Set<string>;
   setWishlisted: (productId: string, added: boolean) => void;
 }
+
+export interface CartNotice {
+  message: string;
+  /** The line it is about; absent for an add. */
+  itemId?: string;
+}
+
+export const ADD_FAILED = "We couldn't add that to your cart. Check your connection and try again.";
+export const UPDATE_FAILED = "We couldn't save that change, so your cart is as it was. Check your connection and try again.";
+
+/** Units that can be supplied — the server's own count (`getCartSummary`). */
+const unitsOf = (lines: CartSummary["lines"]) => lines.reduce((n, l) => n + (l.inStock ? l.qty : 0), 0);
 
 const CartContext = createContext<CartContextValue | null>(null);
 
@@ -104,6 +127,22 @@ export function CartStateProvider({
   const [loadFailed, setLoadFailed] = useState(false);
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
   const [lastAddedTitle, setLastAddedTitle] = useState<string | null>(null);
+  const [notice, setNotice] = useState<CartNotice | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  /* Lines changed on screen whose last write has not been answered. */
+  const [unsaved, setUnsaved] = useState<Map<string, number>>(new Map());
+  const hold = useCallback((itemId: string, request: number) => {
+    setUnsaved((prev) => new Map(prev).set(itemId, request));
+  }, []);
+  /* Only the newest change to a line releases it: an older answer must not. */
+  const release = useCallback((itemId: string, request: number) => {
+    setUnsaved((prev) => {
+      if (prev.get(itemId) !== request) return prev;
+      const next = new Map(prev);
+      next.delete(itemId);
+      return next;
+    });
+  }, []);
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
   const lastAddedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -185,6 +224,8 @@ export function CartStateProvider({
       setOptimisticCount(null);
       setWishlistIds(new Set());
       setLastAddedTitle(null);
+      setNotice(null);
+      setUnsaved(new Map());
       if (lastAddedTimer.current) clearTimeout(lastAddedTimer.current);
       for (const timer of syncTimers.current.values()) clearTimeout(timer);
       syncTimers.current.clear();
@@ -234,6 +275,7 @@ export function CartStateProvider({
       const owner = identity.current;
       const request = ++cartRequest.current;
       setOptimisticCount((c) => (c ?? summary.count) + qty);
+      setNotice(null);
       writes.current++;
       /* A thrown action (refused request, network failure) is a failed add,
          not an exception for the button to swallow: the caller gets `false`,
@@ -263,24 +305,29 @@ export function CartStateProvider({
       }
       // rollback
       setOptimisticCount(null);
+      setNotice({ message: result?.error.message ?? ADD_FAILED });
       await refresh();
       return false;
     },
     [summary.count, refresh, addToCart, settleWrite]
   );
 
-  const updateItem = useCallback(async (itemId: string, qty: number) => {
+  const updateItem = useCallback(async (itemId: string, qty: number, pincode?: string) => {
     const owner = identity.current;
     const request = ++cartRequest.current;
     const clamped = Math.max(0, Math.min(999, qty));
+    setNotice(null);
+    hold(itemId, request);
     // Optimistic line update (functional → rapid clicks accumulate correctly).
     setSummary((prev) => {
       const lines = prev.lines
         .map((l) =>
-          l.itemId === itemId ? { ...l, qty: clamped, lineTotalPaise: l.unitPricePaise * clamped } : l
+          l.itemId === itemId
+            ? { ...l, qty: clamped, requestedQty: clamped, adjusted: false, adjustmentReason: undefined, lineTotalPaise: l.unitPricePaise * clamped }
+            : l
         )
         .filter((l) => l.qty > 0);
-      return { ...prev, lines, count: lines.reduce((s, l) => s + l.qty, 0) };
+      return { ...prev, lines, count: unitsOf(lines) };
     });
     // Debounce the server sync so only the final quantity is written, then
     // reconcile with authoritative tier-adjusted pricing from the server.
@@ -295,29 +342,45 @@ export function CartStateProvider({
           writes.current++;
           let result: Awaited<ReturnType<typeof updateCartItem>> | null;
           try {
-            result = await updateCartItem({ itemId, qty: clamped });
+            result = await updateCartItem({ itemId, qty: clamped, ...(pincode ? { pincode } : {}) });
           } catch {
             result = null;
           } finally {
             writes.current--;
           }
           if (!result?.ok) {
-            if (owner === identity.current) await refresh();
+            if (owner === identity.current) {
+              setNotice({ message: UPDATE_FAILED, itemId });
+              await refresh();
+              release(itemId, request);
+            }
             return;
           }
-          const data = result.data.summary;
+          const { summary: data, adjustment } = result.data;
+          if (adjustment && owner === identity.current && request === cartRequest.current) {
+            setNotice({ message: adjustment.message, itemId });
+          }
           settleWrite(owner, request, () => setSummary(data));
+          release(itemId, request);
         });
       }, 400)
     );
-  }, [updateCartItem, refresh, settleWrite]);
+  }, [updateCartItem, refresh, settleWrite, hold, release]);
 
   const removeItem = useCallback(async (itemId: string) => {
     const owner = identity.current;
     const request = ++cartRequest.current;
+    setNotice(null);
+    hold(itemId, request);
+    /* A quantity still waiting to be written for this line has nothing left to change. */
+    const queued = syncTimers.current.get(itemId);
+    if (queued) {
+      clearTimeout(queued);
+      syncTimers.current.delete(itemId);
+    }
     setSummary((prev) => {
       const lines = prev.lines.filter((l) => l.itemId !== itemId);
-      return { ...prev, lines, count: lines.reduce((s, l) => s + l.qty, 0) };
+      return { ...prev, lines, count: unitsOf(lines) };
     });
     startTransition(async () => {
       writes.current++;
@@ -330,13 +393,18 @@ export function CartStateProvider({
         writes.current--;
       }
       if (!result?.ok) {
-        if (owner === identity.current) await refresh();
+        if (owner === identity.current) {
+          setNotice({ message: UPDATE_FAILED, itemId });
+          await refresh();
+          release(itemId, request);
+        }
         return;
       }
       const data = result.data;
       settleWrite(owner, request, () => setSummary(data));
+      release(itemId, request);
     });
-  }, [removeCartItem, refresh, settleWrite]);
+  }, [removeCartItem, refresh, settleWrite, hold, release]);
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -345,6 +413,9 @@ export function CartStateProvider({
       loadFailed,
       count: optimisticCount ?? summary.count,
       pending,
+      saving: unsaved.size > 0,
+      notice,
+      dismissNotice,
       lastAddedTitle,
       addItem,
       updateItem,
@@ -353,7 +424,7 @@ export function CartStateProvider({
       wishlistIds,
       setWishlisted,
     }),
-    [summary, loaded, loadFailed, optimisticCount, pending, lastAddedTitle, addItem, updateItem, removeItem, refresh, wishlistIds, setWishlisted]
+    [summary, loaded, loadFailed, optimisticCount, pending, unsaved, notice, dismissNotice, lastAddedTitle, addItem, updateItem, removeItem, refresh, wishlistIds, setWishlisted]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

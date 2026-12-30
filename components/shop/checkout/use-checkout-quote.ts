@@ -17,6 +17,12 @@ export interface QuoteInputs {
    * current. Absent means the caller does not track it.
    */
   cartKey?: string;
+  /**
+   * The cart on screen has a change the server has not saved. Asking now would
+   * price the old cart, and its answer would look current for the new one, so
+   * nothing is asked — and nothing is current — until it is saved.
+   */
+  hold?: boolean;
 }
 
 export type FetchQuote = (
@@ -43,11 +49,11 @@ export interface CheckoutQuote {
   canSubmit: boolean;
 }
 
-const keyOf = (i: QuoteInputs) => JSON.stringify([i.addressId, i.pincode, i.couponCode, i.wantsExpress, i.cartKey ?? null]);
+const keyOf = (i: QuoteInputs) => JSON.stringify([i.addressId, i.pincode, i.couponCode, i.wantsExpress, i.cartKey ?? null, i.hold ?? false]);
 
 /** `QuoteInputs.cartKey` for a cart's lines. */
-export const cartKeyOf = (lines: readonly { variantId: string; qty: number }[]) =>
-  lines.map((l) => `${l.variantId}:${l.qty}`).join(",");
+export const cartKeyOf = (lines: readonly { variantId: string; qty: number; requestedQty?: number }[]) =>
+  lines.map((l) => `${l.variantId}:${l.requestedQty ?? l.qty}`).join(",");
 
 /**
  * The checkout quote, shared by the desktop and phone checkouts (ISS-081).
@@ -92,7 +98,7 @@ export function useCheckoutQuote(
 
   const n = generation.n;
   useEffect(() => {
-    if (!inputs.pincode) return;
+    if (!inputs.pincode || inputs.hold) return;
     latest.current = n;
     const asked = { ...inputs };
     fetchQuote(asked.pincode!, asked.couponCode ?? undefined, asked.wantsExpress)

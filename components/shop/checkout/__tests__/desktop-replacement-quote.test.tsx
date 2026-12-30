@@ -49,7 +49,7 @@ function quote(totalPaise: number, discountPaise = 0): CheckoutTotals {
     express: { available: false, reason: "no_price", feePaise: null, eligibleVariantIds: [], ineligibleVariantIds: ["v-1"] },
     expressChosen: false, discountPaise, couponDeliveryWaivedPaise: 0, couponRejection: null,
     taxPaise: 0, gst: { ratePct: 18, hsn: "8536", taxPaise: 0, cgstPaise: 0, sgstPaise: 0, igstPaise: 0, intraState: true },
-    totalPaise, etaMinutes: null, serviceable: true, codAllowed: true, placeOfSupplyState: "Jammu & Kashmir", unavailableLines: [],
+    totalPaise, etaMinutes: null, serviceable: true, codAllowed: true, placeOfSupplyState: "Jammu & Kashmir", unavailableLines: [], lines: [LINE], unavailableItems: [],
   };
 }
 
@@ -100,7 +100,7 @@ async function refusedWithReplacementPending() {
   await act(async () => h.quotes[first].resolve({ ok: true, data: quote(45900) }));
   assert.match(shownTotal(), /₹459/);
 
-  fireEvent.change(screen.getByPlaceholderText("e.g. FIRST3"), { target: { value: "save10" } });
+  fireEvent.change(screen.getByPlaceholderText("Enter code"), { target: { value: "save10" } });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply" })); });
   assert.equal(h.quotes.length, first + 2);
   assert.equal(h.quotes[first + 1].coupon, "SAVE10");

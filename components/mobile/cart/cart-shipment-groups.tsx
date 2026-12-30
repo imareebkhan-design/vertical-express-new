@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
+import { QuantityStepper } from "@/components/shop/quantity-stepper";
+import { lineLabel, variantDetail } from "@/lib/variant-label";
+import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-panel";
 import { SpeedChip } from "@/components/ui/speed-chip";
 import { formatPaise } from "@/lib/money";
 import type { CartShipment } from "@/lib/cart-shipments";
@@ -14,9 +17,9 @@ interface CartShipmentGroupsProps {
   shipments: CartShipment<CartLine>[];
   /** Units in the cart, for the lead line. */
   count: number;
-  pending: boolean;
-  onDecrease: (itemId: string, qty: number) => void;
-  onIncrease: (itemId: string, qty: number) => void;
+  /** A quantity on screen is not saved yet, so amounts are not the server's. */
+  saving: boolean;
+  onQuantity: (itemId: string, qty: number) => void;
   onRemove: (itemId: string) => void;
 }
 
@@ -32,9 +35,8 @@ interface CartShipmentGroupsProps {
 export function CartShipmentGroups({
   shipments,
   count,
-  pending,
-  onDecrease,
-  onIncrease,
+  saving,
+  onQuantity,
   onRemove,
 }: CartShipmentGroupsProps) {
   const total = shipments.length;
@@ -76,59 +78,40 @@ export function CartShipmentGroups({
           <ul className="divide-y divide-mist/10">
             {group.lines.map((line) => (
               <li key={line.itemId} className="flex gap-3 p-4">
-                <div className={cn("relative size-16 shrink-0 overflow-hidden rounded-xl border border-mist/15", line.imageUrl ? PRODUCT_PHOTO_SURFACE : "bg-mist/5")}>
-                  {line.imageUrl ? (
+                <div className={cn("relative size-16 shrink-0 overflow-hidden rounded-xl border border-mist/15", line.imageUrl && !isGenericPlaceholder(line.imageUrl) ? PRODUCT_PHOTO_SURFACE : "bg-tile")}>
+                  {line.imageUrl && !isGenericPlaceholder(line.imageUrl) ? (
                     <Image src={line.imageUrl} alt={line.title} fill className={PRODUCT_PHOTO} sizes="64px" />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[10px] text-ink/20">VE</div>
+                    <ProductPanel categorySlug={line.categorySlug} label={line.title} className="size-full" />
                   )}
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col justify-between">
                   <div>
-                    <h4 className="truncate text-xs font-bold leading-tight text-ink">{line.title}</h4>
-                    <p className="mt-0.5 text-[10px] font-semibold leading-none text-ink/40">
-                      Unit price: {formatPaise(line.unitPricePaise)}
+                    <h4 className="line-clamp-2 text-sm font-bold leading-[18px] text-ink">{line.title}</h4>
+                    {variantDetail(line) && <p className="mt-0.5 text-[13px] font-medium leading-[18px] text-ink-700">{variantDetail(line)}</p>}
+                    <p className="text-xs font-medium leading-4 text-ink-500">
+                      {formatPaise(line.unitPricePaise)} {line.unitLabel}
                     </p>
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold leading-none text-ink">
-                      {formatPaise(line.lineTotalPaise)}
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold leading-none tabular-nums text-ink">
+                      {saving ? "Updating…" : formatPaise(line.lineTotalPaise)}
                     </span>
 
-                    <div className="flex items-center gap-2">
+                    <div className="ml-auto flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onRemove(line.itemId)}
-                        className="flex size-7 items-center justify-center rounded-lg border border-mist/20 text-danger hover:bg-danger/5"
+                        className="flex size-11 items-center justify-center rounded-xl text-danger hover:bg-danger/5"
                         title="Remove item"
-                        aria-label={`Remove ${line.title}`}
+                        aria-label={`Remove ${lineLabel(line)}`}
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 className="size-4" />
                       </button>
 
-                      <div className="flex h-7 items-center rounded-lg bg-brand-deep px-1 text-white">
-                        <button
-                          type="button"
-                          onClick={() => onDecrease(line.itemId, line.qty)}
-                          disabled={pending}
-                          aria-label={`Decrease ${line.title}`}
-                          className="flex size-5.5 items-center justify-center rounded-md font-bold hover:bg-white/10 disabled:opacity-50"
-                        >
-                          -
-                        </button>
-                        <span className="min-w-4 px-1 text-center text-[10px] font-extrabold">{line.qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => onIncrease(line.itemId, line.qty)}
-                          disabled={pending}
-                          aria-label={`Increase ${line.title}`}
-                          className="flex size-5.5 items-center justify-center rounded-md font-bold hover:bg-white/10 disabled:opacity-50"
-                        >
-                          +
-                        </button>
-                      </div>
+                      <QuantityStepper tone="dark" value={line.qty} label={lineLabel(line)} onChange={(qty) => onQuantity(line.itemId, qty)} />
                     </div>
                   </div>
                 </div>

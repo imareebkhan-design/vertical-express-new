@@ -16,6 +16,10 @@ export const TOTAL_CHANGED_MESSAGE =
 export const isTotalChangedError = (error: { metadata?: unknown }) =>
   (error.metadata as { totalChanged?: unknown } | undefined)?.totalChanged === true;
 
+/** True when the quote on screen is out of date — the cart moved, or stock did — so it must be asked again. */
+export const needsRequote = (error: { metadata?: unknown }) =>
+  isTotalChangedError(error) || (error.metadata as { stockChanged?: unknown } | undefined)?.stockChanged === true;
+
 export function classifyPlaceOrderError<T>(e: unknown): ActionResult<T> {
   const msg = e instanceof Error ? e.message : "Could not place order";
   if (msg === ORDERING_CLOSED) {

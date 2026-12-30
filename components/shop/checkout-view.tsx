@@ -9,7 +9,10 @@ import Link from "next/link";
 import { Banknote, Check, CreditCard, Loader2, MapPin, Plus } from "lucide-react";
 import type * as CheckoutActionsModule from "@/actions/checkout";
 import { useCart } from "@/components/shop/cart-provider";
-import { unavailableMessage } from "@/lib/checkout-fulfilment";
+import { StockShortfall, lineLabel } from "@/components/shop/stock-shortfall";
+import { CartNoticeBar } from "@/components/shop/cart-notice";
+import { usePlaceOrder } from "@/components/shop/checkout/use-place-order";
+import { UnconfirmedOrder } from "@/components/shop/checkout/unconfirmed-order";
 import { useCheckoutAddressSelection } from "@/components/shop/use-checkout-address";
 import { DeliveringTo, PinBadge, RequestedAddressMissing } from "@/components/shop/checkout/delivering-to";
 import { formatPaise } from "@/lib/money";
@@ -27,7 +30,7 @@ import { CodSplitNotice } from "@/components/shop/cod-split-notice";
 import { CartLoading } from "@/components/shop/cart-loading";
 import { CouponRevisedNotice } from "@/components/shop/checkout/coupon-revised-notice";
 import { couponRevisionFromPlaceError, couponRevisionFromQuote, type CouponRevision } from "@/lib/coupon-refusal";
-import { isTotalChangedError } from "@/lib/checkout-errors";
+import { needsRequote } from "@/lib/checkout-errors";
 import { useCheckoutQuote, QUOTE_NOT_CURRENT, cartKeyOf } from "@/components/shop/checkout/use-checkout-quote";
 import { CartLoadError } from "@/components/shop/cart-load-error";
 import type { ActionResult } from "@/lib/validators";
@@ -61,7 +64,8 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
      confirmation has nowhere to go. */
   const [contactEmail, setContactEmail] = useState("");
   const router = useRouter();
-  const { summary, loaded, loadFailed, refresh } = useCart();
+  const { summary, loaded, loadFailed, refresh, saving, updateItem, removeItem } = useCart();
+  const { place, unconfirmed } = usePlaceOrder(placeOrder);
   /* The choice is kept in `?address=`, so a reload, coming back, or the layout
      switching to the phone one does not change it (use-checkout-address.ts). */
   const { addressId, select: setAddressId, requestedMissing } = useCheckoutAddressSelection(addresses);
@@ -99,6 +103,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
       couponCode: appliedCoupon,
       wantsExpress,
       cartKey: `${cartKeyOf(summary.lines)}#${requote}`,
+      hold: saving || !loaded,
     },
     getCheckoutTotals,
     (fresh, answered) => {
@@ -120,16 +125,22 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
     }
   );
 
-  /* The serving warehouse can supply every line (the quote says which it cannot). */
-  const stockMessage = unavailableMessage(totals, selected?.pincode);
-  const fulfilable = stockMessage === null;
+  /* The warehouse serving this address cannot supply every line in full (the
+     quote says which, and how many it has). The customer decides for each line
+     or picks another address; until then there is no amount to pay. */
+  const short = totals?.serviceable ? totals.unavailableItems : [];
+  const payable = totals !== null && short.length === 0;
+  /* The basket as this address can have it: the cart on its own judges stock at
+     the default site, which may be served from another store. */
+  const lines = (totals?.lines ?? summary.lines).filter((l) => l.inStock);
 
   useEffect(() => {
     if (totals) shownTotalRef.current = totals.totalPaise;
   }, [totals]);
 
   if (!loaded) return loadFailed ? <CartLoadError onRetry={refresh} /> : <CartLoading />;
-  if (summary.lines.length === 0) {
+  /* Placing empties the cart: an order being placed, checked or paid must not turn into "Your cart is empty". */
+  if (summary.lines.length === 0 && !placing && !paymentCheck && !unconfirmed) {
     return (
       <div className="rounded-card border border-hairline-border bg-white p-8 text-center shadow-card">
         <p className="text-sm font-bold text-neutral-500">Your cart is empty.</p>
@@ -141,7 +152,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
   }
 
   const submit = () => {
-    if (!fulfilable) return;
+    if (!payable || saving || unconfirmed) return;
     setError(null);
     setCouponRevision(null);
     if (!addressId) {
@@ -157,8 +168,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
       setError("Pay on delivery isn't available right now");
       return;
     }
-    startPlacing(async () => {
-      const res = await placeOrder({
+    send({
         addressId,
         paymentMethod: method,
         idempotencyKey: idempotencyKey.current,
@@ -172,7 +182,13 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
         contactEmail: email ? null : contactEmail.trim() || null,
         /* E8: checked, never charged — refused if the cart moved since this quote. */
         expectedTotalPaise: totals?.totalPaise,
-      });
+    });
+  };
+
+  const send = (input: Parameters<CheckoutActions["placeOrder"]>[0]) => {
+    startPlacing(async () => {
+      const res = await place(input);
+      if (!res) return;
       if (!res.ok) {
         /* E6: the coupon no longer qualifies. Nothing was placed or charged.
            Drop it, re-quote from the server, show old vs new total, and wait
@@ -190,7 +206,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
         /* E8: the cart changed elsewhere (another tab, a sign-in merge, stock)
            since this total. Nothing was placed. Re-read the cart and re-quote;
            the button stays off until the new total is back. */
-        if (isTotalChangedError(res.error)) {
+        if (needsRequote(res.error)) {
           setError(res.error.message);
           setRequote((n) => n + 1);
           await refresh();
@@ -303,8 +319,8 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
      lib/shipment-plan.ts. */
   /* Without express, and as the current quote places the express run (E7) — the
      split placement will persist. */
-  const standardShipments = groupCartByShipment(summary.lines);
-  const shipments = groupCartByShipment(summary.lines, totals?.expressChosen ? totals.express.eligibleVariantIds : []);
+  const standardShipments = groupCartByShipment(lines);
+  const shipments = groupCartByShipment(lines, totals?.expressChosen ? totals.express.eligibleVariantIds : []);
   const shipmentCount = shipments.length;
 
   return (
@@ -402,11 +418,15 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
             />
           )}
 
-          {stockMessage && (
-            <p role="alert" className="mt-3 flex items-center gap-1.5 text-sm font-bold text-danger">
-              <MapPin className="size-4" /> {stockMessage}
-            </p>
-          )}
+          <StockShortfall
+            items={short}
+            heading={`Not all of this can be delivered to ${selected?.pincode ?? "this address"}`}
+            hint="Choose for each item, or pick another address. Nothing has been placed."
+            busy={saving}
+            onOrderAvailable={(id, qty) => updateItem(id, qty, selected?.pincode)}
+            onRemove={removeItem}
+            className="mt-4"
+          />
           {totals && !totals.serviceable && (
             <p className="mt-3 flex items-center gap-1.5 text-sm font-bold text-danger">
               <MapPin className="size-4" /> This pincode isn&apos;t serviceable yet.
@@ -436,7 +456,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
               express={totals.express}
               wantsExpress={wantsExpress}
               onChange={setWantsExpress}
-              lineCount={summary.lines.length}
+              lineCount={lines.length}
               standardShipments={standardShipments.length}
             />
           </Section>
@@ -495,7 +515,13 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
       {/* Order summary */}
       <aside className="h-fit lg:sticky lg:top-24">
         <div className="rounded-card border border-hairline-border bg-white p-5 shadow-card">
-          <h2 className="text-lg font-extrabold">Order summary</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-extrabold">Order summary</h2>
+            <Link href="/cart" className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-2">
+              Edit cart
+            </Link>
+          </div>
+          <CartNoticeBar className="mt-3" />
           {/* Grouped the way the goods travel, so the summary and the slot step
               describe the same two deliveries. */}
           <div className="mt-4 space-y-3">
@@ -515,8 +541,8 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
                 <ul className="mt-1.5 space-y-1">
                   {sh.lines.map((l) => (
                     <li key={l.itemId} className="flex justify-between gap-2 text-[12px] font-semibold">
-                      <span className="min-w-0 truncate text-ink-500">
-                        {l.title} × {l.qty}
+                      <span className="min-w-0 text-ink-500">
+                        {lineLabel(l)} × {l.qty}
                       </span>
                     </li>
                   ))}
@@ -545,7 +571,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="e.g. FIRST3"
+                  placeholder="Enter code"
                   aria-label="Coupon code"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
@@ -564,7 +590,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
           </div>
 
           <dl className="mt-4 space-y-2 border-t border-hairline-border pt-4 text-sm font-bold">
-            {totals ? (
+            {totals && payable ? (
               /* Every figure from the server's totals; shared with the phone
                  checkout so the two cannot disagree (summary-lines.tsx). */
               <CheckoutSummaryLines totals={totals} variant="desktop" />
@@ -572,7 +598,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
               <>
                 <div className="flex justify-between">
                   <dt className="text-neutral-500">Subtotal</dt>
-                  <dd>{formatPaise(summary.subtotalPaise)}</dd>
+                  <dd>{totals || saving ? "—" : formatPaise(summary.subtotalPaise)}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-neutral-500">Delivery</dt>
@@ -590,7 +616,9 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
                 that could not arrive, beside a disabled button (O-QA-4). */}
             <span>
               {totals
-                ? formatPaise(totals.totalPaise)
+                ? payable
+                  ? formatPaise(totals.totalPaise)
+                  : "—"
                 : quoteStatus === "failed"
                   ? "—"
                   : quoteStatus === "idle"
@@ -607,7 +635,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
             <div className="mt-4">
               <CouponRevisedNotice
                 revision={couponRevision}
-                currentTotalPaise={totals?.totalPaise ?? null}
+                currentTotalPaise={payable ? totals.totalPaise : null}
                 variant="desktop"
               />
             </div>
@@ -636,12 +664,22 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
               {error}
             </p>
           )}
+          {unconfirmed && !paymentCheck && (
+            <div className="mt-4">
+              <UnconfirmedOrder retrying={placing} onRetry={() => send(unconfirmed)} />
+            </div>
+          )}
+          {short.length > 0 && (
+            <p className="mt-4 text-sm font-semibold text-ink-700">
+              Your total shows once you have chosen what to do with the items that can&rsquo;t be delivered.
+            </p>
+          )}
           <DeliveringTo address={selected} className="mt-5" />
           <Button
             size="lg"
             className="mt-3 w-full"
             onClick={submit}
-            disabled={placing || !!paymentCheck || !canSubmit || !fulfilable}
+            disabled={placing || !!paymentCheck || !!unconfirmed || saving || !canSubmit || !payable}
           >
             {placing ? <Loader2 className="animate-spin" /> : "Place order"}
           </Button>

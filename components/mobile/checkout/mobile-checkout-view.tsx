@@ -5,6 +5,7 @@ import { UnpinnedAddressNotice, hasMapPin } from "@/components/location/unpinned
 import { checkoutTimeoutSeconds, PAYMENT_WINDOW_CLOSED_MESSAGE } from "@/lib/payment-window";
 import React, { useState, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowLeft,
   MapPin,
@@ -39,9 +40,16 @@ import { useCheckoutAddressSelection } from "@/components/shop/use-checkout-addr
 import { DeliveringTo, PinBadge, RequestedAddressMissing } from "@/components/shop/checkout/delivering-to";
 import { QuotePending } from "@/components/mobile/checkout/quote-pending";
 import { useCheckoutQuote, QUOTE_NOT_CURRENT, cartKeyOf } from "@/components/shop/checkout/use-checkout-quote";
-import { unavailableMessage } from "@/lib/checkout-fulfilment";
+import { StockShortfall } from "@/components/shop/stock-shortfall";
+import { CartNoticeBar } from "@/components/shop/cart-notice";
+import { CartLoading } from "@/components/shop/cart-loading";
+import { CartLoadError } from "@/components/shop/cart-load-error";
+import { EmptyState } from "@/components/shop/empty-state";
+import { usePlaceOrder } from "@/components/shop/checkout/use-place-order";
+import { UnconfirmedOrder } from "@/components/shop/checkout/unconfirmed-order";
+import { loadRazorpayScript, PAYMENT_WINDOW_UNAVAILABLE_MESSAGE } from "@/lib/razorpay-script";
 import { couponRevisionFromPlaceError, couponRevisionFromQuote, type CouponRevision } from "@/lib/coupon-refusal";
-import { isTotalChangedError } from "@/lib/checkout-errors";
+import { needsRequote } from "@/lib/checkout-errors";
 import { PaymentStatusNotice } from "@/components/shop/payment-status-notice";
 import type { PaymentStateName } from "@/lib/payment-status-copy";
 
@@ -59,7 +67,8 @@ const LABEL_DISPLAY: Record<string, string> = {
 
 export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutViewProps) {
   const router = useRouter();
-  const { summary, refresh } = useCart();
+  const { summary, loaded, loadFailed, refresh, saving, updateItem, removeItem } = useCart();
+  const { place, unconfirmed } = usePlaceOrder(placeOrder);
 
   // Local state for address lists
   const [addresses, setAddresses] = useState(initialAddresses);
@@ -150,6 +159,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
       couponCode: appliedCoupon,
       wantsExpress,
       cartKey: `${cartKeyOf(summary.lines)}#${requote}`,
+      hold: saving || !loaded,
     },
     getCheckoutTotals,
     (fresh, answered) => {
@@ -170,15 +180,21 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
       if (!fresh.codAllowed) setPaymentMethod((m) => (m === "cod" ? "online" : m));
     }
   );
-  /* The warehouse serving this address can supply every line (shared rule, lib/checkout-fulfilment). */
-  const stockMessage = unavailableMessage(totals, selected?.pincode);
+  /* The warehouse serving this address cannot supply every line in full (the
+     quote says which, and how many it has). The customer decides for each line
+     or picks another address; until then there is no amount to pay. */
+  const short = totals?.serviceable ? totals.unavailableItems : [];
+  const payable = totals !== null && short.length === 0;
+  /* The basket as this address can have it: the cart on its own judges stock at
+     the default site, which may be served from another store. */
+  const lines = (totals?.lines ?? summary.lines).filter((l) => l.inStock);
 
   /* The same split the cart shows and the order is placed with — one rule, in
      lib/shipment-plan.ts, including the express run the current quote grants
      (E7). Used by the COD option to say how many drivers the customer will
      actually be paying. */
-  const standardShipments = groupCartByShipment(summary.lines);
-  const shipments = groupCartByShipment(summary.lines, totals?.expressChosen ? totals.express.eligibleVariantIds : []);
+  const standardShipments = groupCartByShipment(lines);
+  const shipments = groupCartByShipment(lines, totals?.expressChosen ? totals.express.eligibleVariantIds : []);
 
   /* A new choice clears the last placement error, as re-quoting always did. */
   useEffect(() => {
@@ -188,19 +204,6 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
   useEffect(() => {
     if (totals) shownTotalRef.current = totals.totalPaise;
   }, [totals]);
-
-  // Load Razorpay script
-  const loadRazorpayScript = (): Promise<void> => {
-    return new Promise((resolve) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((window as any).Razorpay) return resolve();
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      script.onload = () => resolve();
-      document.body.appendChild(script);
-    });
-  };
 
   // Launch Razorpay gateway window
   const openRazorpay = async (
@@ -212,12 +215,19 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
       setError(PAYMENT_WINDOW_CLOSED_MESSAGE);
       return;
     }
+    /* The order exists by now. A blocked or failed script must leave the
+       customer with their order and a way to pay it — not an endless spinner,
+       and not "try placing again" with an empty cart. Same as desktop. */
+    const windowUnavailable = () => {
+      setError(PAYMENT_WINDOW_UNAVAILABLE_MESSAGE);
+      setPaymentCheck({ orderNo, initial: null });
+    };
     try {
       await loadRazorpayScript();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const Razorpay = (window as any).Razorpay;
       if (!Razorpay) {
-        setError("Payment overlay could not load. Access orders to retry.");
+        windowUnavailable();
         return;
       }
 
@@ -261,13 +271,14 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
       rzOpen.current = true;
       rz.open();
     } catch {
-      setError("Payment system load failed. Try placing again.");
+      rzOpen.current = false;
+      windowUnavailable();
     }
   };
 
   // place order handler
   const handlePlaceOrder = () => {
-    if (stockMessage) return;
+    if (!payable || saving || unconfirmed) return;
     setError(null);
     setCouponRevision(null);
     if (!selectedAddressId) {
@@ -285,8 +296,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
     }
 
     triggerHaptic("medium");
-    startPlacing(async () => {
-      const res = await placeOrder({
+    send({
         addressId: selectedAddressId,
         paymentMethod,
         idempotencyKey: idempotencyKey.current,
@@ -303,8 +313,13 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         contactEmail: email ? null : contactEmail.trim() || null,
         /* E8: checked, never charged — refused if the cart moved since this quote. */
         expectedTotalPaise: totals?.totalPaise,
-      });
+    });
+  };
 
+  const send = (input: Parameters<typeof placeOrder>[0]) => {
+    startPlacing(async () => {
+      const res = await place(input);
+      if (!res) return;
       if (!res.ok) {
         /* E6: the coupon no longer qualifies. Nothing was placed or charged.
            Drop it and re-quote — the bottom bar disappears until the fresh
@@ -321,7 +336,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         /* E8: the cart changed elsewhere (another tab, a sign-in merge, stock)
            since this total. Nothing was placed. Re-read the cart and re-quote;
            the bottom bar is hidden until the new total is back. */
-        if (isTotalChangedError(res.error)) {
+        if (needsRequote(res.error)) {
           setError(res.error.message);
           setRequote((n) => n + 1);
           await refresh();
@@ -486,6 +501,19 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
     }
   };
 
+  if (loaded && summary.lines.length === 0 && !placing && !paymentCheck && !unconfirmed) {
+    return (
+      <div className="min-h-screen bg-surface p-4 pt-[calc(env(safe-area-inset-top,12px)+24px)]">
+        <EmptyState
+          title="Your cart is empty"
+          caption="Add materials to your cart, then come back here to choose a site and pay."
+          actionLabel="Start shopping"
+          actionHref="/categories"
+        />
+      </div>
+    );
+  }
+
   return (
     /* pb-52: room for the fixed pay bar, which now also says where the order
        goes; at pb-36 the last section could sit under it on a small phone. */
@@ -527,6 +555,11 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
             <span>{error}</span>
           </div>
         )}
+
+        <CartNoticeBar />
+        {unconfirmed && !paymentCheck && <UnconfirmedOrder retrying={placing} onRetry={() => send(unconfirmed)} />}
+
+        {!loaded && (loadFailed ? <CartLoadError onRetry={refresh} /> : <CartLoading />)}
 
         {/* Without this a phone-only customer places an order and hears nothing
             back: the account has no email, and there is no SMS channel yet.
@@ -662,6 +695,17 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           )}
         </div>
 
+        <div id="items-to-choose" className="scroll-mt-24 empty:hidden">
+          <StockShortfall
+            items={short}
+            heading={`Not all of this can be delivered to ${selected?.pincode ?? "this address"}`}
+            hint="Choose for each item, or pick another address. Nothing has been placed."
+            busy={saving}
+            onOrderAvailable={(id, qty) => updateItem(id, qty, selected?.pincode)}
+            onRemove={removeItem}
+          />
+        </div>
+
         {/* How fast, then how it travels — the desktop checkout's steps 2 and
             3, which the phone never had (W-B1-G1). Same components, same words. */}
         {selected && totals && (
@@ -673,7 +717,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               express={totals.express}
               wantsExpress={wantsExpress}
               onChange={setWantsExpress}
-              lineCount={summary.lines.length}
+              lineCount={lines.length}
               standardShipments={standardShipments.length}
             />
           </div>
@@ -681,9 +725,12 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
 
         {shipments.length > 0 && (
           <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs">
-            <h3 className="mb-3 text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
-              Your shipments
-            </h3>
+            <div className="mb-1 flex items-center justify-between">
+              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">Your shipments</h3>
+              <Link href="/cart" className="inline-flex min-h-11 items-center text-[13px] font-bold text-ink underline underline-offset-2">
+                Edit cart
+              </Link>
+            </div>
             <ShipmentReview shipments={shipments} />
           </div>
         )}
@@ -714,7 +761,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               <form onSubmit={handleApplyCoupon} className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Enter Coupon (e.g. FLAT10)"
+                  placeholder="Enter coupon code"
                   aria-label="Coupon code"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
@@ -736,10 +783,6 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               </p>
             )}
           </div>
-        )}
-
-        {stockMessage && (
-          <p role="alert" className="rounded-2xl border border-danger/30 bg-white p-4 text-xs font-bold text-danger">{stockMessage}</p>
         )}
 
         {/* Payment Methods */}
@@ -816,7 +859,11 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               Order Summary
             </h3>
 
-            {!totals ? (
+            {totals && !payable ? (
+              <p className="text-[13px] font-semibold leading-[18px] text-ink-700">
+                Your total shows once you have chosen what to do with the items that can&rsquo;t be delivered.
+              </p>
+            ) : !totals ? (
               <QuotePending loading={quoteStatus === "loading"} failure={quoteFailure} revision={couponRevision} />
             ) : (
               <>
@@ -856,7 +903,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist/25 px-4 pb-[calc(env(safe-area-inset-bottom,12px)+6px)] pt-3.5 shadow-2xl">
           {couponRevision && (
             <div className="mb-3">
-              <CouponRevisedNotice revision={couponRevision} currentTotalPaise={totals.totalPaise} variant="phone" />
+              <CouponRevisedNotice revision={couponRevision} currentTotalPaise={payable ? totals.totalPaise : null} variant="phone" />
             </div>
           )}
           <DeliveringTo address={selected} className="mb-2.5" />
@@ -864,13 +911,18 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           <div>
             <span className="text-[10px] font-extrabold text-ink/40 uppercase block leading-none">Total Payable</span>
             <span className="text-base font-extrabold text-ink mt-1.5 block leading-none">
-              {formatPaise(totals.totalPaise)}
+              {payable ? formatPaise(totals.totalPaise) : "—"}
             </span>
           </div>
 
+          {!payable ? (
+            <a href="#items-to-choose" className="flex h-12 items-center justify-center rounded-xl bg-brand-deep px-6 text-sm font-extrabold text-white">
+              Review items
+            </a>
+          ) : (
           <button
             onClick={handlePlaceOrder}
-            disabled={placing || !!paymentCheck || !canSubmit || stockMessage !== null}
+            disabled={placing || !!paymentCheck || !!unconfirmed || saving || !canSubmit}
             className="flex h-12 items-center justify-center rounded-xl bg-brand-deep px-8 text-xs font-extrabold text-white shadow-md hover:opacity-95 active:scale-98 disabled:opacity-50"
           >
             {placing ? (
@@ -881,6 +933,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               "Confirm COD Order"
             )}
           </button>
+          )}
           </div>
         </div>
       )}
