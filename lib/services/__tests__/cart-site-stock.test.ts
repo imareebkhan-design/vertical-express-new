@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getCartSummary, updateItemQty } from "../cart";
 import { computeTotals, placeOrder } from "../checkout";
 import { getPaymentProvider } from "../payments";
+import { handleUpdateCartItem } from "@/lib/api/v1";
 import { createApprovedCatalogueFixture } from "@/test-support/catalogue-fixtures";
 import { liveTestCityId } from "@/test-support/service-city";
 
@@ -186,4 +187,26 @@ test("accepting what the delivery site has stores that number, whatever the defa
   const placed = await placeOrder({ userId: w.userId, addressId: w.siteB.id, paymentMethod: "dummy", expectedTotalPaise: quote.totalPaise });
   const order = await db.order.findUniqueOrThrow({ where: { orderNo: placed.orderNo }, include: { items: true } });
   assert.deepEqual(order.items.map((i) => i.qty), [4]);
+});
+
+test("the app's cart API judges the accepted quantity at the delivery pincode it is sent, and refuses a malformed one", { timeout: 30000 }, async (t) => {
+  const w = await world(t);
+  const v = w.one.variant.id;
+  await w.stock(w.a.id, v, 2);
+  await w.stock(w.b.id, v, 4);
+  await w.put(v, 10);
+  const firebaseUid = `uid-${randomUUID()}`;
+  await db.user.update({ where: { id: w.userId }, data: { firebaseUid } });
+  const itemId = (await getCartSummary(w.userId, null)).lines[0].itemId;
+  const patch = (body: unknown) => handleUpdateCartItem(
+    new Request("http://localhost/x", { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer t" }, body: JSON.stringify(body) }),
+    itemId,
+    { verify: async () => ({ uid: firebaseUid }) as never },
+  );
+  assert.equal((await patch({ qty: 4, pincode: "12" })).status, 400);
+  assert.deepEqual(await w.stored(), { [v]: 10 });
+  assert.equal((await patch({ qty: 4, pincode: w.pinB })).status, 200);
+  assert.deepEqual(await w.stored(), { [v]: 4 });
+  assert.equal((await patch({ qty: 4 })).status, 200);
+  assert.deepEqual(await w.stored(), { [v]: 2 }, "without a pincode, the default site decides, as before");
 });

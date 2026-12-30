@@ -17,6 +17,9 @@ import { ORDERING_CLOSED } from "@/lib/commerce-mode";
 import { runWithContext, trackEvent, MetricsTracker, captureException } from "@/lib/observability";
 import { mergeGuestCartSafely, GUEST_CART_COOKIE } from "@/lib/services/cart-merge";
 
+/* Only a hint to which store's stock applies: anything malformed is ignored. */
+const deliveryPincode = (value: unknown) => (typeof value === "string" && /^\d{6}$/.test(value) ? value : null);
+
 const ANON_COOKIE = GUEST_CART_COOKIE;
 const ANON_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
@@ -103,7 +106,7 @@ export async function updateCartItem(input: { itemId: string; qty: number; pinco
     const metric = new MetricsTracker("cart-service");
     try {
       const { userId, anonId } = await resolveContext(false);
-      const result = await updateItemQty(userId, anonId, input.itemId, input.qty, { pincode: input.pincode });
+      const result = await updateItemQty(userId, anonId, input.itemId, input.qty, { pincode: deliveryPincode(input.pincode) });
       trackEvent("update_quantity", { itemId: input.itemId, qty: input.qty });
       metric.end("update_quantity_success");
       return succeed(result);
