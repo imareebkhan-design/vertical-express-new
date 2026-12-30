@@ -16,6 +16,11 @@ export const TOTAL_CHANGED_MESSAGE =
 export const isTotalChangedError = (error: { metadata?: unknown }) =>
   (error.metadata as { totalChanged?: unknown } | undefined)?.totalChanged === true;
 
+/** Stock at the delivery address moved since the quote: nothing was placed, and
+ *  the screen re-quotes to name each item with how many can be had. */
+export const isStockChangedError = (error: { metadata?: unknown }) =>
+  (error.metadata as { stockChanged?: unknown } | undefined)?.stockChanged === true;
+
 export function classifyPlaceOrderError<T>(e: unknown): ActionResult<T> {
   const msg = e instanceof Error ? e.message : "Could not place order";
   if (msg === ORDERING_CLOSED) {

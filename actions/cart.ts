@@ -97,13 +97,13 @@ export async function addToCart(input: { variantId: string; qty: number }): Prom
   });
 }
 
-export async function updateCartItem(input: { itemId: string; qty: number }): Promise<ActionResult<UpdateCartQtyResult>> {
+export async function updateCartItem(input: { itemId: string; qty: number; pincode?: string }): Promise<ActionResult<UpdateCartQtyResult>> {
   const ctx = await getActionContext();
   return runWithContext(ctx, async () => {
     const metric = new MetricsTracker("cart-service");
     try {
       const { userId, anonId } = await resolveContext(false);
-      const result = await updateItemQty(userId, anonId, input.itemId, input.qty);
+      const result = await updateItemQty(userId, anonId, input.itemId, input.qty, { pincode: input.pincode });
       trackEvent("update_quantity", { itemId: input.itemId, qty: input.qty });
       metric.end("update_quantity_success");
       return succeed(result);

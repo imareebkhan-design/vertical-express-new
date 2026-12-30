@@ -41,7 +41,8 @@ import { QuotePending } from "@/components/mobile/checkout/quote-pending";
 import { useCheckoutQuote, QUOTE_NOT_CURRENT, cartKeyOf } from "@/components/shop/checkout/use-checkout-quote";
 import { unavailableMessage } from "@/lib/checkout-fulfilment";
 import { couponRevisionFromPlaceError, couponRevisionFromQuote, type CouponRevision } from "@/lib/coupon-refusal";
-import { isTotalChangedError } from "@/lib/checkout-errors";
+import { isStockChangedError, isTotalChangedError } from "@/lib/checkout-errors";
+import { StockShortfall } from "@/components/shop/checkout/stock-shortfall";
 import { PaymentStatusNotice } from "@/components/shop/payment-status-notice";
 import type { PaymentStateName } from "@/lib/payment-status-copy";
 
@@ -59,7 +60,7 @@ const LABEL_DISPLAY: Record<string, string> = {
 
 export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutViewProps) {
   const router = useRouter();
-  const { summary, refresh } = useCart();
+  const { summary, refresh, acceptAvailable } = useCart();
 
   // Local state for address lists
   const [addresses, setAddresses] = useState(initialAddresses);
@@ -78,6 +79,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
   const [paymentCheck, setPaymentCheck] = useState<{ orderNo: string; initial: PaymentStateName | null } | null>(null);
   const rzOpen = useRef(false); // one Razorpay window at a time
   const [placing, startPlacing] = useTransition();
+  const [accepting, startAccepting] = useTransition();
   /* E8: bumped when placement is refused because the cart moved, so the quote
      is asked again even if the lines on screen look the same. */
   const [requote, setRequote] = useState(0);
@@ -265,6 +267,20 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
     }
   };
 
+  /* The customer takes what this address can have. Always re-quoted: the cart
+     may already show the smaller number, so its lines alone need not change. */
+  const acceptShortfall = () => {
+    if (!totals || !selected) return;
+    const { unavailableItems } = totals;
+    const { pincode } = selected;
+    setError(null);
+    startAccepting(async () => {
+      const ok = await acceptAvailable(unavailableItems, pincode);
+      if (!ok) setError("We couldn't update your cart. Please try again.");
+      setRequote((n) => n + 1);
+    });
+  };
+
   // place order handler
   const handlePlaceOrder = () => {
     if (stockMessage) return;
@@ -321,7 +337,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         /* E8: the cart changed elsewhere (another tab, a sign-in merge, stock)
            since this total. Nothing was placed. Re-read the cart and re-quote;
            the bottom bar is hidden until the new total is back. */
-        if (isTotalChangedError(res.error)) {
+        if (isTotalChangedError(res.error) || isStockChangedError(res.error)) {
           setError(res.error.message);
           setRequote((n) => n + 1);
           await refresh();
@@ -738,8 +754,8 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           </div>
         )}
 
-        {stockMessage && (
-          <p role="alert" className="rounded-2xl border border-danger/30 bg-white p-4 text-xs font-bold text-danger">{stockMessage}</p>
+        {stockMessage && totals && (
+          <StockShortfall items={totals.unavailableItems} pincode={selected?.pincode} busy={accepting} onAccept={acceptShortfall} />
         )}
 
         {/* Payment Methods */}
@@ -870,7 +886,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
 
           <button
             onClick={handlePlaceOrder}
-            disabled={placing || !!paymentCheck || !canSubmit || stockMessage !== null}
+            disabled={placing || accepting || !!paymentCheck || !canSubmit || stockMessage !== null}
             className="flex h-12 items-center justify-center rounded-xl bg-brand-deep px-8 text-xs font-extrabold text-white shadow-md hover:opacity-95 active:scale-98 disabled:opacity-50"
           >
             {placing ? (

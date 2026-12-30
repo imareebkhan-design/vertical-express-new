@@ -27,7 +27,8 @@ import { CodSplitNotice } from "@/components/shop/cod-split-notice";
 import { CartLoading } from "@/components/shop/cart-loading";
 import { CouponRevisedNotice } from "@/components/shop/checkout/coupon-revised-notice";
 import { couponRevisionFromPlaceError, couponRevisionFromQuote, type CouponRevision } from "@/lib/coupon-refusal";
-import { isTotalChangedError } from "@/lib/checkout-errors";
+import { isStockChangedError, isTotalChangedError } from "@/lib/checkout-errors";
+import { StockShortfall } from "@/components/shop/checkout/stock-shortfall";
 import { useCheckoutQuote, QUOTE_NOT_CURRENT, cartKeyOf } from "@/components/shop/checkout/use-checkout-quote";
 import { CartLoadError } from "@/components/shop/cart-load-error";
 import type { ActionResult } from "@/lib/validators";
@@ -61,13 +62,14 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
      confirmation has nowhere to go. */
   const [contactEmail, setContactEmail] = useState("");
   const router = useRouter();
-  const { summary, loaded, loadFailed, refresh } = useCart();
+  const { summary, loaded, loadFailed, refresh, acceptAvailable } = useCart();
   /* The choice is kept in `?address=`, so a reload, coming back, or the layout
      switching to the phone one does not change it (use-checkout-address.ts). */
   const { addressId, select: setAddressId, requestedMissing } = useCheckoutAddressSelection(addresses);
   const [method, setMethod] = useState<PayMethod>("online");
   const [error, setError] = useState<string | null>(null);
   const [placing, startPlacing] = useTransition();
+  const [accepting, startAccepting] = useTransition();
   /* E8: bumped when placement is refused because the cart moved, so the quote
      is asked again even if the lines on screen look the same. */
   const [requote, setRequote] = useState(0);
@@ -140,6 +142,20 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
     );
   }
 
+  /* The customer takes what this address can have. Always re-quoted: the cart
+     may already show the smaller number, so its lines alone need not change. */
+  const acceptShortfall = () => {
+    if (!totals || !selected) return;
+    const { unavailableItems } = totals;
+    const { pincode } = selected;
+    setError(null);
+    startAccepting(async () => {
+      const ok = await acceptAvailable(unavailableItems, pincode);
+      if (!ok) setError("We couldn't update your cart. Please try again.");
+      setRequote((n) => n + 1);
+    });
+  };
+
   const submit = () => {
     if (!fulfilable) return;
     setError(null);
@@ -190,7 +206,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
         /* E8: the cart changed elsewhere (another tab, a sign-in merge, stock)
            since this total. Nothing was placed. Re-read the cart and re-quote;
            the button stays off until the new total is back. */
-        if (isTotalChangedError(res.error)) {
+        if (isTotalChangedError(res.error) || isStockChangedError(res.error)) {
           setError(res.error.message);
           setRequote((n) => n + 1);
           await refresh();
@@ -402,10 +418,8 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
             />
           )}
 
-          {stockMessage && (
-            <p role="alert" className="mt-3 flex items-center gap-1.5 text-sm font-bold text-danger">
-              <MapPin className="size-4" /> {stockMessage}
-            </p>
+          {stockMessage && totals && (
+            <StockShortfall className="mt-3" items={totals.unavailableItems} pincode={selected?.pincode} busy={accepting} onAccept={acceptShortfall} />
           )}
           {totals && !totals.serviceable && (
             <p className="mt-3 flex items-center gap-1.5 text-sm font-bold text-danger">
@@ -641,7 +655,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
             size="lg"
             className="mt-3 w-full"
             onClick={submit}
-            disabled={placing || !!paymentCheck || !canSubmit || !fulfilable}
+            disabled={placing || accepting || !!paymentCheck || !canSubmit || !fulfilable}
           >
             {placing ? <Loader2 className="animate-spin" /> : "Place order"}
           </Button>

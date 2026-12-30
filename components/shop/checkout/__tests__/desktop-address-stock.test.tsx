@@ -72,7 +72,7 @@ const settle = async () => { for (let i = 0; i < 4; i++) await act(async () => {
 test("an address whose warehouse cannot supply the cart says so and cannot be placed; choosing one that can re-enables it", async () => {
   const h = setup();
   await settle();
-  assert.match(document.body.textContent ?? "", /QA TEST ITEM isn't in stock for delivery to 110054/);
+  assert.match(document.body.textContent ?? "", /QA TEST ITEM \(QA unit\) isn't in stock for delivery to 110054/);
   assert.equal(placeButton().disabled, true, "no 'Place order' for an address that cannot be fulfilled");
   await act(async () => { fireEvent.click(placeButton()); });
   assert.equal(h.placed.length, 0);

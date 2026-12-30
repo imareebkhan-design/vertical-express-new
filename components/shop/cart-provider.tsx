@@ -46,6 +46,12 @@ interface CartContextValue {
   addItem: (variantId: string, qty: number, title?: string) => Promise<boolean>;
   updateItem: (itemId: string, qty: number) => Promise<void>;
   removeItem: (itemId: string) => Promise<void>;
+  /**
+   * The customer accepts what the delivery site can supply: each line becomes
+   * its available quantity, or is removed when there is none. False when any
+   * change did not reach the server.
+   */
+  acceptAvailable: (items: readonly { itemId: string; available: number }[], pincode: string) => Promise<boolean>;
   refresh: () => Promise<void>;
   /** Wishlist product ids for the signed-in user (empty for guests). */
   wishlistIds: Set<string>;
@@ -338,6 +344,32 @@ export function CartStateProvider({
     });
   }, [removeCartItem, refresh, settleWrite]);
 
+  const acceptAvailable = useCallback(async (items: readonly { itemId: string; available: number }[], pincode: string) => {
+    const owner = identity.current;
+    let ok = true;
+    for (const { itemId, available } of items) {
+      if (owner !== identity.current) return false;
+      /* A stepper change still waiting to be sent would overwrite this. */
+      const waiting = syncTimers.current.get(itemId);
+      if (waiting) clearTimeout(waiting);
+      syncTimers.current.delete(itemId);
+      writes.current++;
+      try {
+        const result = available > 0
+          ? await updateCartItem({ itemId, qty: available, pincode })
+          : await removeCartItem({ itemId });
+        if (!result.ok) ok = false;
+      } catch {
+        ok = false;
+      } finally {
+        writes.current--;
+      }
+    }
+    if (owner !== identity.current) return false;
+    await refresh();
+    return ok;
+  }, [updateCartItem, removeCartItem, refresh]);
+
   const value = useMemo<CartContextValue>(
     () => ({
       summary,
@@ -349,11 +381,12 @@ export function CartStateProvider({
       addItem,
       updateItem,
       removeItem,
+      acceptAvailable,
       refresh,
       wishlistIds,
       setWishlisted,
     }),
-    [summary, loaded, loadFailed, optimisticCount, pending, lastAddedTitle, addItem, updateItem, removeItem, refresh, wishlistIds, setWishlisted]
+    [summary, loaded, loadFailed, optimisticCount, pending, lastAddedTitle, addItem, updateItem, removeItem, acceptAvailable, refresh, wishlistIds, setWishlisted]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

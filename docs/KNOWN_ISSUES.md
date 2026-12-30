@@ -4707,3 +4707,13 @@ and the handling of historical settlements before activation. Scheduled tasks
 now expose separate results. Actual alert delivery, queue age monitoring and
 the phone-only customer notification channel remain unverified. See the
 scheduler outcome checks in DEPLOY_FIREBASE.md. No production rollout performed.
+
+### Short stock at checkout was a dead end (fixed on `claude/short-stock-recovery`)
+Asked for 10, 4 in stock: the cart showed 4 with no explanation, and checkout refused with
+"Choose another address". `requestedQty` and `unavailableItems` were sent but no web screen read them.
+Both web checkouts now name what the address can have and offer one press to accept it; the cart
+says when a line is short or out. The accepted quantity is limited by the delivery site's warehouse
+(`updateItemQty(..., { pincode })`), not the default address's. A placement refused because stock moved
+now re-quotes. **Still open:** the Expo app shows the old message and has no way to accept fewer
+(`mobile/src/screens/checkout/index.tsx`, workspace repo); `PATCH` on `/api/v1` cart items does not
+take a pincode yet.
