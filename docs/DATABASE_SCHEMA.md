@@ -377,7 +377,7 @@ Migration `20261120090000_pending_checkout_attempts` adds `payments.callback_pay
 ## Category HSN and GST (migration `20261230120000_category_tax`, 30 Dec 2026, P1-14 / ISS-105)
 
 `categories.hsn_code` (text) and `categories.gst_rate_bps` (integer, basis points: 1800 is 18%), both null until
-confirmed. CHECK `categories_tax_complete`: both or neither; HSN of 4, 6 or 8 digits; rate 0 to 4000. The migration
+set. A value does not mean somebody confirmed it: that is a `catalogue.category_tax_set` audit row. CHECK `categories_tax_complete`: both or neither; HSN of 4, 6 or 8 digits; rate 0 to 4000. The migration
 copies the 19 mappings that were in `lib/services/tax.ts`, unchanged. That confirms none of them (ISS-086).
 
 - Null means nothing in the category can be sold: the publish gate, the cart and checkout refuse it. There is no
