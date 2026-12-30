@@ -210,7 +210,7 @@ export function CategoriesManager({ categories, save, setTax }: { categories: Ca
           </p>
         )}
         {showingUntaxed && (
-          <p className="mt-2 rounded-field bg-ops-warn-tint p-2 text-[12px] font-semibold text-ops-warn">
+          <p role="status" className="mt-2 rounded-field bg-ops-warn-tint p-2 text-[12px] font-semibold text-ops-warn">
             This category has no HSN and GST rate. It will appear in the shop, but nothing in it can be sold until they are set.
           </p>
         )}

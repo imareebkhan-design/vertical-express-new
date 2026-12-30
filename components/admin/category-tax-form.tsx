@@ -66,6 +66,7 @@ export function CategoryTaxForm({ category, setTax, onClose }: Props) {
   const field =
     "h-10 w-full rounded-field bg-chip-soft px-3.5 text-[13px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink";
   const label = "mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-ink-700";
+  const hint = "mt-1 block text-[11px] text-ink-700";
 
   return (
     <form
@@ -82,14 +83,20 @@ export function CategoryTaxForm({ category, setTax, onClose }: Props) {
         Orders already placed keep the rate they were sold at.
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        <label className="block">
-          <span className={label}>HSN code</span>
-          <input ref={first} value={hsn} onChange={edit(setHsn)} inputMode="numeric" required className={field} />
-        </label>
-        <label className="block">
-          <span className={label}>GST rate (%)</span>
-          <input value={ratePct} onChange={edit(setRatePct)} inputMode="decimal" required className={field} />
-        </label>
+        <div>
+          <label className="block">
+            <span className={label}>HSN code</span>
+            <input ref={first} value={hsn} onChange={edit(setHsn)} inputMode="numeric" required aria-describedby="tax-hsn-hint" className={field} />
+          </label>
+          <span id="tax-hsn-hint" className={hint}>4, 6 or 8 digits</span>
+        </div>
+        <div>
+          <label className="block">
+            <span className={label}>GST rate (%)</span>
+            <input value={ratePct} onChange={edit(setRatePct)} inputMode="decimal" required aria-describedby="tax-rate-hint" className={field} />
+          </label>
+          <span id="tax-rate-hint" className={hint}>A number from 0 to 40, without the % sign</span>
+        </div>
         <label className="block">
           <span className={label}>Confirmed by</span>
           <input value={confirmedBy} onChange={edit(setConfirmedBy)} maxLength={200} placeholder="Accountant's name and date" required className={field} />

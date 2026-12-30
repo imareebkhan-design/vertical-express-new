@@ -68,3 +68,10 @@ test("closing the form returns focus to the row it was opened from, after switch
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   assert.ok(document.activeElement === plywood);
 });
+
+test("the format is described on each box before anything is typed", () => {
+  open(() => ({ ok: true, data: { changed: false, reviewsWithdrawn: 0 } }));
+  const hint = (l: RegExp) => document.getElementById(screen.getByLabelText(l).getAttribute("aria-describedby")!)?.textContent;
+  assert.equal(hint(/hsn code/i), "4, 6 or 8 digits");
+  assert.match(hint(/gst rate/i)!, /0 to 40/);
+});
