@@ -33,7 +33,7 @@ export interface LaunchCategoryRow {
   /** Every product in the category, by status. */
   byStatus: Partial<Record<"draft" | "catalog_only" | "published" | "archived", number>>;
   hasTaxMapping: boolean;
-  /** The checkout mapping in lib/services/tax.ts, shown as it is. Its correctness is the CA's to confirm (ISS-086). */
+  /** What checkout charges (Admin → Categories), shown as it is. Its correctness is the CA's to confirm (ISS-086). */
   tax?: { hsn: string; ratePct: number } | null;
 }
 

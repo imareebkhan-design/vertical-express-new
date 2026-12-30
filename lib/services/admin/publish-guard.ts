@@ -1,6 +1,6 @@
 import "server-only";
 import type { DbClient } from "@/lib/services/audit";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { productReadinessWhere } from "@/lib/catalog-policy";
 import { validateCommercialReadiness } from "./commercial-readiness";
 
@@ -60,7 +60,7 @@ export async function catalogOnlyReason(client: DbClient, productId: string): Pr
  *    just cannot be newly published;
  *  - an inventory record for the default variant — stock is configured, even
  *    if it is an explicit zero; "unknown" is not allowed to sell;
- *  - an explicit HSN/GST mapping for the category (lib/services/tax.ts). The
+ *  - an explicit HSN/GST mapping for the category (Admin → Categories). The
  *    checkout's 18%/7308 fallback is a safety net, never a reason to sell;
  *  - an approved exact primary photo (licence + sha256 from the image import).
  *
@@ -78,7 +78,7 @@ export async function sellableReasons(client: DbClient, productId: string): Prom
   const p = await client.product.findUnique({
     where: { id: productId },
     select: {
-      category: { select: { slug: true } },
+      category: { select: { slug: true, ...CATEGORY_TAX_SELECT } },
       images: { where: { isPrimary: true }, select: { licence: true, sha256: true } },
       variants: {
         where: { isActive: true },
@@ -97,7 +97,7 @@ export async function sellableReasons(client: DbClient, productId: string): Prom
     reasons.push("An MRP is below its selling price");
   }
   if (def && def.inventory.length === 0) reasons.push("No stock record for the default variant (enter opening stock, even 0)");
-  if (!CATEGORY_TAX_CONFIGS[p.category.slug]) reasons.push(`No confirmed HSN/GST for category ${p.category.slug}`);
+  if (!categoryTax(p.category)) reasons.push(`No confirmed HSN/GST for category ${p.category.slug}`);
   const photo = p.images[0];
   if (!photo?.licence || !photo.sha256) reasons.push("No approved exact product photo as the primary image");
   return [...new Set([...reasons, ...await validateCommercialReadiness(client, productId)])];

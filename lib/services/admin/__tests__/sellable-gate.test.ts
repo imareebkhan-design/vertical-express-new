@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/prisma/generated/client/client";
 import { sellableReasons, unpublishableReason } from "../publish-guard";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { SEED_CATEGORY_TAX } from "@/prisma/seed-category-tax";
 import { catalogListingWhere } from "@/lib/catalog-policy";
 import { createProduct } from "../product-create";
 import { addItem, getCartSummary } from "../../cart";
@@ -25,7 +25,7 @@ async function complete(x: string, opts: { taxed?: boolean; photo?: boolean; sto
     data: { slug: `sg-${tag}-${x}`, title: `SG ${tag} ${x}`, status: "catalog_only", brandId: ids.brand, categoryId: opts.taxed === false ? ids.untaxed : ids.taxed,
       identityConfirmed: true, identityApprovedAt: new Date(), identityApprovedBy: "test-reviewer", identityApprovalReason: "Synthetic fixture identity",
       unitLabel: "per piece", deliverySpeed: "scheduled",
-      commercialReview: { approvedBy: "test-reviewer", approvedAt: new Date().toISOString(), reason: "Synthetic fixture review", unitLabel: "per piece", deliverySpeed: "scheduled", hsn: CATEGORY_TAX_CONFIGS[TAXED].hsn, gstRatePct: CATEGORY_TAX_CONFIGS[TAXED].ratePct, inventoryMode: "tracked", variants: [{ sku: `SG-${tag}-${x}`, pack: "One synthetic test unit", name: "Default", isDefault: true, pricePaise: opts.price ?? 120000, compareAtPaise: opts.mrp === undefined ? 150000 : opts.mrp }] },
+      commercialReview: { approvedBy: "test-reviewer", approvedAt: new Date().toISOString(), reason: "Synthetic fixture review", unitLabel: "per piece", deliverySpeed: "scheduled", hsn: SEED_CATEGORY_TAX[TAXED].hsn, gstRatePct: SEED_CATEGORY_TAX[TAXED].ratePct, inventoryMode: "tracked", variants: [{ sku: `SG-${tag}-${x}`, pack: "One synthetic test unit", name: "Default", isDefault: true, pricePaise: opts.price ?? 120000, compareAtPaise: opts.mrp === undefined ? 150000 : opts.mrp }] },
     },
   });
   const v = await db.productVariant.create({

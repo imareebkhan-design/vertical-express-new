@@ -16,7 +16,7 @@ import {
   type ExpressOption,
 } from "@/lib/services/express-delivery";
 import { getPaymentProvider, verifyRazorpaySignature, type PaymentMethodId, type CapturedLookup } from "@/lib/services/payments";
-import { computeGst, CATEGORY_TAX_CONFIGS, type GstBreakup } from "@/lib/services/tax";
+import { computeGst, type GstBreakup } from "@/lib/services/tax";
 import { planShipments, createShipmentsForOrder } from "@/lib/services/shipments";
 import { recordSystemMovement } from "@/lib/services/inventory-movements";
 import { trackEvent, MetricsTracker, captureException, triggerAlert } from "@/lib/observability";
@@ -224,7 +224,7 @@ export async function computeTotals(
       }
     }
     const lineInclusiveTotal = Math.max(0, lineSubtotal - lineDiscount);
-    const lineGst = computeGst(lineInclusiveTotal, supplyState, line.categorySlug);
+    const lineGst = computeGst(lineInclusiveTotal, supplyState, line.tax);
 
     totalTaxPaise += lineGst.taxPaise;
     totalCgstPaise += lineGst.cgstPaise;
@@ -246,7 +246,7 @@ export async function computeTotals(
     taxPaise: totalTaxPaise,
     gst: {
       ratePct: totalTaxableValuePaise > 0 ? Math.round((totalTaxPaise * 100) / totalTaxableValuePaise) : 18,
-      hsn: linesCount === 1 ? (pricedLines[0]?.categorySlug ? (CATEGORY_TAX_CONFIGS[pricedLines[0].categorySlug]?.hsn ?? "7308") : "7308") : "MULTIPLE",
+      hsn: linesCount === 1 ? (pricedLines[0]?.tax?.hsn ?? "7308") : "MULTIPLE",
       taxPaise: totalTaxPaise,
       cgstPaise: totalCgstPaise,
       sgstPaise: totalSgstPaise,
@@ -506,7 +506,9 @@ export async function placeOrder(params: {
           }
         }
         const lineInclusiveTotal = Math.max(0, lineSubtotal - lineDiscount);
-        const lineGst = computeGst(lineInclusiveTotal, totals.placeOfSupplyState ?? address.state, l.categorySlug);
+        /* An order records a confirmed rate or is not placed. */
+        if (!l.tax) throw new Error(`OUT_OF_STOCK:${l.title}`);
+        const lineGst = computeGst(lineInclusiveTotal, totals.placeOfSupplyState ?? address.state, l.tax);
         const taxableValuePaise = lineInclusiveTotal - lineGst.taxPaise;
 
         return {

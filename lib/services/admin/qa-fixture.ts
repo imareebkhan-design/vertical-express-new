@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DbClient } from "@/lib/services/audit";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { sellableReasons } from "@/lib/services/admin/publish-guard";
 import {
   QA_FIXTURE_APPROVER, QA_FIXTURE_BRAND_SLUG, QA_FIXTURE_PRODUCT_SLUG, QA_FIXTURE_SKU,
@@ -26,10 +26,10 @@ export interface QaFixtureOptions {
 const IMAGE_PATH = "/qa/qa-test-item.svg";
 
 export async function upsertQaFixture(client: DbClient, o: QaFixtureOptions): Promise<{ productId: string; sellable: string[] }> {
-  const tax = CATEGORY_TAX_CONFIGS[o.categorySlug];
+  const category = await client.category.findUniqueOrThrow({ where: { slug: o.categorySlug }, select: { id: true, isActive: true, isBulk: true, ...CATEGORY_TAX_SELECT } });
+  const tax = categoryTax(category);
   if (!tax) throw new Error(`Category ${o.categorySlug} has no confirmed HSN/GST mapping; pick one that does`);
   if (!Number.isInteger(o.pricePaise) || o.pricePaise <= 0 || !Number.isInteger(o.stock) || o.stock < 0) throw new Error("Price and stock must be positive integers");
-  const category = await client.category.findUniqueOrThrow({ where: { slug: o.categorySlug }, select: { id: true, isActive: true, isBulk: true } });
   if (!category.isActive) throw new Error(`Category ${o.categorySlug} is inactive`);
   await client.warehouse.findUniqueOrThrow({ where: { id: o.warehouseId }, select: { id: true } });
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@/prisma/generated/client/client";
 import { recordAudit } from "@/lib/services/audit";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { sellableReasons } from "@/lib/services/admin/publish-guard";
 import { isQaFixtureSlug } from "@/lib/catalog/qa-fixture-ids";
 
@@ -67,7 +67,7 @@ export async function prepareUatTestApprovals(
   const products = await tx.product.findMany({
     where: { status: { in: ["published", "catalog_only"] }, brand: { isActive: true }, category: { isActive: true } },
     include: {
-      category: { select: { slug: true, isBulk: true } },
+      category: { select: { slug: true, isBulk: true, ...CATEGORY_TAX_SELECT } },
       variants: { where: { isActive: true }, orderBy: { sku: "asc" } },
       images: { where: { isPrimary: true } },
     },
@@ -84,7 +84,7 @@ export async function prepareUatTestApprovals(
     });
     if (marker && !reverted) { result.alreadyApproved.push(p.slug); continue; }
     if (p.variants.some(v => v.compareAtPaise == null || v.compareAtPaise <= 0)) { result.missingMrp.push(p.slug); continue; }
-    const tax = CATEGORY_TAX_CONFIGS[p.category.slug];
+    const tax = categoryTax(p.category);
     if (!tax) { result.noTaxMapping.push(p.slug); continue; }
     const image = p.images[0];
     if (!image) { result.noPrimaryImage.push(p.slug); continue; }

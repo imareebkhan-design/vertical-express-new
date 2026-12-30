@@ -2,7 +2,8 @@ import "server-only";
 import { Prisma, type CategoryGroup } from "@/prisma/generated/client/client";
 import { db } from "@/lib/db";
 import { recordAudit, type DbClient } from "@/lib/services/audit";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { categoryTax } from "@/lib/services/tax";
+import { categoryTaxConfirmations } from "./category-tax";
 
 /**
  * Categories from the console (handover, 19 Oct 2026).
@@ -11,13 +12,13 @@ import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
  * or a deploy. The owner's staff need to do it themselves.
  *
  * What stays fixed, deliberately:
- *   - the SLUG, once created. Checkout tax (`CATEGORY_TAX_CONFIGS`), the curated
- *     department directory (`lib/category-directory.ts`) and every saved URL are
- *     keyed by it; renaming it would silently drop a category's HSN/GST and
- *     break links. A different slug is a new category.
- *   - tax. A new category has no HSN/GST until one is confirmed and added in
- *     code, and the publish gate refuses to sell anything in it until then
- *     (`publish-guard.ts`). It can still be browsed (catalogue-only).
+ *   - the SLUG, once created. The curated department directory
+ *     (`lib/category-directory.ts`) and every saved URL are keyed by it. A
+ *     different slug is a new category.
+ *   - tax, by this form. A new category has no HSN/GST until one is confirmed
+ *     with its own control (`category-tax.ts`), and the publish gate refuses to
+ *     sell anything in it until then (`publish-guard.ts`). It can still be
+ *     browsed (catalogue-only).
  *
  * Switching a category off hides every product in it from the storefront
  * (`catalogIdentityWhere` requires an active category) without changing any
@@ -50,9 +51,10 @@ export type SaveCategoryResult =
 
 /** Every category with what it holds, for the console. */
 export async function adminListCategories() {
-  const [rows, counts] = await Promise.all([
+  const [rows, counts, confirmations] = await Promise.all([
     db.category.findMany({ orderBy: [{ isActive: "desc" }, { group: "asc" }, { sortOrder: "asc" }, { name: "asc" }] }),
     db.product.groupBy({ by: ["categoryId", "status"], _count: { _all: true } }),
+    categoryTaxConfirmations(),
   ]);
   return rows.map((c) => {
     const byStatus: Record<string, number> = {};
@@ -61,7 +63,8 @@ export async function adminListCategories() {
       ...c,
       productCount: Object.values(byStatus).reduce((a, b) => a + b, 0),
       byStatus,
-      hasTaxMapping: Boolean(CATEGORY_TAX_CONFIGS[c.slug]),
+      tax: categoryTax(c),
+      taxConfirmed: confirmations.get(c.id) ?? null,
     };
   });
 }

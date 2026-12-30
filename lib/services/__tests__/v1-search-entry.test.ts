@@ -3,10 +3,8 @@ import assert from "node:assert/strict";
 import { handleListBrands, handleListProducts } from "@/lib/api/v1";
 import { db } from "@/lib/db";
 import { approveSyntheticProductForSale } from "../../../test-support/catalogue-fixtures";
-import { CATEGORY_TAX_CONFIGS } from "../tax";
 
 async function approveSearchFixtures(categorySlug: string, products: { id: string }[]) {
-  CATEGORY_TAX_CONFIGS[categorySlug] = CATEGORY_TAX_CONFIGS["general-hardware-tools"];
   const warehouse = await db.warehouse.findFirstOrThrow({ where: { isActive: true } });
   for (const p of products) {
     const variants = await db.productVariant.findMany({ where: { productId: p.id } });
@@ -56,7 +54,7 @@ test("an unknown exact brand filter does not fall back to the whole catalog", as
  * only half true. These two tests are what would have caught the gap. */
 test("minPrice/maxPrice on /api/v1/products filter by rupees, converted to paise", async () => {
   const cat = await db.category.create({
-    data: { name: "Price Filter Test", slug: `price-filter-test-${Date.now()}`, imageUrl: "/c.webp", seoTitle: "x", seoDescription: "x" },
+    data: { name: "Price Filter Test", slug: `price-filter-test-${Date.now()}`, imageUrl: "/c.webp", seoTitle: "x", seoDescription: "x", hsnCode: "8205", gstRateBps: 1800 },
   });
   const brand = await db.brand.create({ data: { name: "Price Filter Brand", slug: `price-filter-brand-${Date.now()}` } });
   const cheap = await db.product.create({
@@ -89,7 +87,6 @@ test("minPrice/maxPrice on /api/v1/products filter by rupees, converted to paise
     const { data: priceyOnly } = await priceyResponse.json() as { data: { items: { id: string }[] } };
     assert.deepEqual(priceyOnly.items.map((i) => i.id), [pricey.id]);
   } finally {
-    delete CATEGORY_TAX_CONFIGS[cat.slug];
     await db.inventory.deleteMany({ where: { variantId: { in: [cheapVariant.id, priceyVariant.id] } } });
     await db.productVariant.deleteMany({ where: { id: { in: [cheapVariant.id, priceyVariant.id] } } });
     await db.product.deleteMany({ where: { id: { in: [cheap.id, pricey.id] } } });
@@ -100,7 +97,7 @@ test("minPrice/maxPrice on /api/v1/products filter by rupees, converted to paise
 
 test("comma-separated brand param on /api/v1/products returns the union", async () => {
   const cat = await db.category.create({
-    data: { name: "Multi Brand Test", slug: `multi-brand-test-${Date.now()}`, imageUrl: "/c.webp", seoTitle: "x", seoDescription: "x" },
+    data: { name: "Multi Brand Test", slug: `multi-brand-test-${Date.now()}`, imageUrl: "/c.webp", seoTitle: "x", seoDescription: "x", hsnCode: "8205", gstRateBps: 1800 },
   });
   const brandA = await db.brand.create({ data: { name: "Multi Brand A", slug: `multi-brand-a-${Date.now()}` } });
   const brandB = await db.brand.create({ data: { name: "Multi Brand B", slug: `multi-brand-b-${Date.now()}` } });
@@ -124,7 +121,6 @@ test("comma-separated brand param on /api/v1/products returns the union", async 
     const ids = data.items.map((i) => i.id).sort();
     assert.deepEqual(ids, [productA.id, productB.id].sort());
   } finally {
-    delete CATEGORY_TAX_CONFIGS[cat.slug];
     await db.inventory.deleteMany({ where: { variantId: { in: [variantA.id, variantB.id] } } });
     await db.productVariant.deleteMany({ where: { id: { in: [variantA.id, variantB.id] } } });
     await db.product.deleteMany({ where: { id: { in: [productA.id, productB.id] } } });

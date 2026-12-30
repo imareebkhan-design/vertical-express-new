@@ -4437,6 +4437,12 @@ Validation: 30/30 targeted local service tests (search-identity, search, search-
 
 **Status:** OPEN — owner/accountant decision (not changed by engineering). Found 1 Oct 2026 in the business-data review.
 
+**Update, 30 Dec 2026 (draft PR, not deployed).** The correction no longer needs a code change: an admin sets it at
+Admin → Categories, naming who confirmed it, and the affected prices are then approved again. The migration carried
+every rate over unchanged, cement at 28% included, and the page marks each "Not confirmed yet" until somebody confirms
+it. References to `tax.ts` below describe the code before that change. `scripts/seed-demo-orders.mjs` still hardcodes
+28 / 2523 for demo orders.
+
 `lib/services/tax.ts` maps `cement` to HSN 2523 at **28%** and labels the table "Owner-confirmed (Owner Q2.2 & Q2.3)".
 `docs/OWNER_INPUT_REQUIRED.md` §2 (GST) is still AWAITING, with no recorded answer. The 56th GST Council meeting
 (3 Sep 2025) moved Portland, slag, aluminous and similar hydraulic cements from 28% to 18%, effective 22 Sep 2025 (PIB
@@ -4647,7 +4653,16 @@ impact) doubles the cost of every apply and is deferred until operators work con
 
 ## ISS-105 — A listed product can show Add to cart that the cart then refuses
 
-**Status:** OPEN (found 11 Nov 2026 reviewing Launch Control; pre-existing, not introduced by it).
+**Status:** RESOLVED in code for tax changes, 30 Dec 2026 (draft PR, not deployed). Found 11 Nov 2026 reviewing
+Launch Control; pre-existing, not introduced by it.
+
+**Resolution.** Tax was the one reviewed value whose change did not clear the review. HSN and GST now live on the
+category row and are written only by `setCategoryTax` (`lib/services/admin/category-tax.ts`), which clears the
+category's commercial reviews in the same transaction, after telling the operator how many. Recording a review takes a
+shared lock on the category, so the two cannot cross. Checkout also refuses an order quoted at a rate that has since
+changed. A direct SQL edit of `categories.hsn_code` / `gst_rate_bps` bypasses this; do not make one.
+
+The description below is as found.
 
 The listing filter (`catalogListingWhere`) requires only that an owner commercial review exists
 (`commercialReview.approvedBy`). The cart (`addItem`) and checkout (`assertCheckoutCatalogue`) run the full
