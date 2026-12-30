@@ -42,7 +42,7 @@ export function SignInForm({ next }: { next: string }) {
   const { busy, error, confirmation } = auth;
 
   const field =
-    "h-12 w-full rounded-full bg-canvas px-4 text-[14px] font-semibold text-ink placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-ink/15";
+    "h-12 w-full rounded-full bg-canvas px-4 text-[14px] font-semibold text-ink placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-ink/15";
   const primary =
     "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-bold text-white disabled:opacity-50";
 
@@ -58,6 +58,7 @@ export function SignInForm({ next }: { next: string }) {
       {!confirmation && (
         <div className="mt-5 space-y-3">
           <input
+            aria-label="Phone number"
             type="tel"
             inputMode="tel"
             autoComplete="tel"
@@ -75,6 +76,7 @@ export function SignInForm({ next }: { next: string }) {
       {confirmation && (
         <div className="mt-5 space-y-3">
           <input
+            aria-label="6-digit code"
             inputMode="numeric"
             autoComplete="one-time-code"
             value={code}
@@ -99,7 +101,7 @@ export function SignInForm({ next }: { next: string }) {
 
       <div className="my-5 flex items-center gap-3">
         <span className="h-px flex-1 bg-line" />
-        <span className="text-[11px] font-semibold text-ink-500">or</span>
+        <span className="text-xs font-semibold text-ink-500">or</span>
         <span className="h-px flex-1 bg-line" />
       </div>
 

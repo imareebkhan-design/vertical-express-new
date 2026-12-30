@@ -352,7 +352,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
                 onChange={(e) => setContactEmail(e.target.value)}
                 className="mt-2 h-11 w-full rounded-field border border-hairline-border bg-white px-3.5 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink"
               />
-              <p className="mt-2 text-[11px] font-medium leading-[15px] text-neutral-500">
+              <p className="mt-2 text-xs font-medium leading-[15px] text-neutral-500">
                 We do not send SMS yet. Leave this blank and your order is still placed — you
                 will find it under{" "}
                 <Link href="/account/orders" className="font-bold text-ink">
@@ -530,7 +530,7 @@ export function CheckoutView({ addresses, email, actions }: { addresses: Address
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2">
                     <SpeedChip speed={sh.speedClass} />
-                    <span className="text-[11px] font-semibold text-ink-500">
+                    <span className="text-xs font-semibold text-ink-500">
                       {sh.itemCount} {sh.itemCount === 1 ? "item" : "items"}
                     </span>
                   </span>

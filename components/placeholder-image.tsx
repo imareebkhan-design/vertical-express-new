@@ -37,7 +37,7 @@ export function PlaceholderImage({
         aria-hidden
       />
       {showLabel && (
-        <span className="px-3 text-center text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+        <span className="px-3 text-center text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
           {label}
         </span>
       )}

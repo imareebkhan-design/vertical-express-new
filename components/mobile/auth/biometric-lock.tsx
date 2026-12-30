@@ -33,7 +33,7 @@ export function BiometricLock({ onUnlocked }: BiometricLockProps) {
           <Fingerprint className="size-10" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-ink">App Locked</h2>
-        <p className="mt-2 text-xs text-ink/60 max-w-xs">
+        <p className="mt-2 text-xs text-ink/70 max-w-xs">
           Verify your biometric identity to access Vertical Express
         </p>
       </div>

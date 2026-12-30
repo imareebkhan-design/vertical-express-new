@@ -124,7 +124,7 @@ function OrderedMostCard({ item }: { item: PurchasableCatalogItem }) {
           )}
 
           {discountPercent > 0 && (
-            <span className="flex h-[21px] items-center rounded-chip bg-brand px-1.5 text-[10px] font-extrabold text-ink">
+            <span className="flex h-[21px] items-center rounded-chip bg-brand px-1.5 text-xs font-extrabold text-ink">
               {discountPercent}% off
             </span>
           )}

@@ -84,7 +84,7 @@ export function ShopByRoom({ rooms }: { rooms: Rooms }) {
                 className={`flex size-11 flex-none items-center justify-center rounded-[15px] ${tint}`}
                 aria-hidden
               >
-                <Icon className="size-[26px] text-ink/45" strokeWidth={1.5} />
+                <Icon className="size-[26px] text-ink/70" strokeWidth={1.5} />
               </span>
               <span className="text-[14px] font-bold text-ink">{room.name}</span>
             </Link>

@@ -53,7 +53,7 @@ export function DealOfTheDay({
         </Link>
         <div className="relative flex-1">
           <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-brand">{view.headline ?? "Deal of the day"}</span>
-          <div className="mt-2 text-[10.5px] font-bold uppercase tracking-[0.09em] text-white/60">{view.brandName}</div>
+          <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.09em] text-white/60">{view.brandName}</div>
           <h2 id="deal-of-the-day" className={compact ? "mt-1 text-[18px] font-extrabold leading-[23px] text-white" : "mt-1 text-[26px] font-extrabold leading-8 tracking-[-0.025em] text-white"}>
             <Link href={view.href} className="no-underline">
               {view.title}
@@ -68,7 +68,7 @@ export function DealOfTheDay({
               <span className="text-[13px] font-semibold tabular-nums text-white/55 line-through">MRP {formatPaise(view.mrpPaise)}</span>
             ) : null}
             {view.discountPercent ? (
-              <span className="rounded-chip bg-brand px-2 py-0.5 text-[11.5px] font-extrabold text-ink">{view.discountPercent}% off</span>
+              <span className="rounded-chip bg-brand px-2 py-0.5 text-xs font-extrabold text-ink">{view.discountPercent}% off</span>
             ) : null}
           </div>
           {left ? (

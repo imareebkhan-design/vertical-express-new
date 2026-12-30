@@ -1,24 +1,12 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getAuthUserId } from "@/lib/auth/current-user";
-import { SiteSetupView } from "@/components/mobile/auth/site-setup-view";
 import { safeNextPath } from "@/lib/safe-next";
 
-export const metadata: Metadata = {
-  title: "Where are we delivering?",
-  robots: { index: false },
-};
-
-interface PageProps {
-  searchParams: Promise<{ next?: string }>;
-}
-
-/** Artboard 4 — the last step of the way in. */
-export default async function WelcomeSitePage({ searchParams }: PageProps) {
-  if (!(await getAuthUserId())) redirect("/login?next=/welcome/site");
-
+/**
+ * The last step of the way in is the address form itself. This route used to
+ * draw its own: it said "We deliver to" any six digits and threw away the site
+ * name and driver note on the way out.
+ */
+export default async function WelcomeSitePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
-  const safeNext = safeNextPath(next);
-
-  return <SiteSetupView next={safeNext} />;
+  redirect(`/account/addresses?add=1&next=${encodeURIComponent(safeNextPath(next))}`);
 }

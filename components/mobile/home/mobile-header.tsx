@@ -43,11 +43,11 @@ export function MobileHeader({
           <MapPin className="size-4" />
         </div>
         <div>
-          <div className="flex items-center gap-0.5 text-[10px] font-bold text-ink/50 uppercase tracking-wider">
+          <div className="flex items-center gap-0.5 text-[11px] font-bold text-ink/70 uppercase tracking-wider">
             Delivering to <ChevronDown className="size-3" />
           </div>
           <p className="text-xs font-extrabold text-ink">
-            {currentPincode} <span className="font-normal text-ink/60">• {currentCity}</span>
+            {currentPincode} <span className="font-normal text-ink/70">• {currentCity}</span>
           </p>
         </div>
       </button>
@@ -57,7 +57,7 @@ export function MobileHeader({
         <Link
           href="/account/notifications"
           onClick={handleTouch}
-          className="relative flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink transition-colors hover:bg-mist/30"
+          className="relative flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink transition-colors hover:bg-mist/30"
           style={{ minWidth: "44px", minHeight: "44px" }}
           aria-label="Notifications"
         >

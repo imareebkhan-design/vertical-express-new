@@ -49,7 +49,7 @@ export function AccountButton() {
       <Link
         href="/login?next=/account"
         aria-label="Sign in"
-        className="flex size-[38px] items-center justify-center rounded-full bg-chip-soft text-ink no-underline transition-colors hover:bg-chip"
+        className="flex size-11 items-center justify-center rounded-full bg-chip-soft text-ink no-underline transition-colors hover:bg-chip"
       >
         <User className="size-4.5" aria-hidden />
       </Link>
@@ -66,9 +66,9 @@ export function AccountButton() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex cursor-pointer items-center gap-2 rounded-full bg-chip-soft px-2.5 py-1.5 text-sm font-bold text-ink transition-colors hover:bg-chip"
+        className="flex cursor-pointer items-center gap-2 rounded-full bg-chip-soft min-h-11 px-2.5 text-sm font-bold text-ink transition-colors hover:bg-chip"
       >
-        <span className="grid size-6 place-items-center rounded-full bg-amber text-[11px] font-extrabold text-ink">
+        <span className="grid size-6 place-items-center rounded-full bg-amber text-xs font-extrabold text-ink">
           {initial}
         </span>
         <span className="hidden max-w-28 truncate sm:inline">{label}</span>

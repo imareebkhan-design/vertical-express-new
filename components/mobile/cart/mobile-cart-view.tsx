@@ -113,14 +113,14 @@ export function MobileCartView() {
         <div>
           <h1 className="text-base font-extrabold text-ink leading-none">Your Cart</h1>
           {!isEmpty && (
-            <p className="text-[10px] text-ink/40 font-semibold mt-1 block">
+            <p className="text-xs text-ink/70 font-semibold mt-1 block">
               {summary.count} {summary.count === 1 ? "item" : "items"} inside
             </p>
           )}
         </div>
         <button
           onClick={handleRefresh}
-          className={`flex size-8 items-center justify-center rounded-full bg-mist/20 text-ink transition-transform ${
+          className={`flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink transition-transform ${
             refreshing ? "animate-spin text-brand-deep" : ""
           }`}
           title="Refresh Cart"
@@ -135,7 +135,7 @@ export function MobileCartView() {
           <div className="flex-1 flex flex-col items-center justify-center p-12 text-center bg-white">
             <ShoppingCart className="size-16 text-ink/15 mb-4" strokeWidth={1.2} />
             <h2 className="text-base font-extrabold text-ink">Your cart is empty</h2>
-            <p className="mt-1.5 text-xs text-ink/40 max-w-xs mx-auto leading-relaxed">
+            <p className="mt-1.5 text-xs text-ink/70 max-w-xs mx-auto leading-relaxed">
               Add cement, painting, plumbing supplies, or electrical gear to get started.
             </p>
             <Link
@@ -168,7 +168,7 @@ export function MobileCartView() {
             {/* Delivery serviceability info card — it points at checkout, so not in COMMERCE_MODE=catalogue. */}
             {orderingOpen && (
             <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs space-y-3">
-              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
                 Delivery Details
               </h3>
               <p className="text-xs font-semibold text-ink/75 leading-relaxed">
@@ -184,19 +184,19 @@ export function MobileCartView() {
       {!isEmpty && (
         <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist/25 px-4 pb-[calc(env(safe-area-inset-bottom,12px)+6px)] pt-3.5 flex items-center justify-between shadow-2xl">
           <div>
-            <span className="text-[10px] font-extrabold text-ink/40 uppercase block leading-none">Cart Subtotal</span>
+            <span className="text-[11px] font-extrabold text-ink/70 uppercase block leading-none">Cart Subtotal</span>
             <span className="text-base font-extrabold text-ink mt-1.5 block leading-none">
               {/* The server's own subtotal: adding the lines up here counted what cannot be supplied. */}
               {saving ? "Updating…" : formatPaise(summary.subtotalPaise)}
             </span>
-            <span className="text-[9px] text-ink/40 font-semibold mt-1 block">
+            <span className="text-xs text-ink/70 font-semibold mt-1 block">
               Includes GST · delivery calculated at checkout
             </span>
           </div>
 
           {/* COMMERCE_MODE=catalogue: checkout is closed; say so instead of offering it. */}
           {!orderingOpen ? (
-            <p className="max-w-[55%] text-[11px] font-semibold leading-snug text-ink/70">{ORDERING_CLOSED_MESSAGE}</p>
+            <p className="max-w-[55%] text-xs font-semibold leading-snug text-ink/70">{ORDERING_CLOSED_MESSAGE}</p>
           ) : saving ? (
             <button type="button" disabled className="flex h-12 items-center justify-center rounded-xl bg-brand-deep px-6 text-sm font-extrabold text-white opacity-60">
               Updating cart…

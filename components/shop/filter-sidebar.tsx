@@ -111,7 +111,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
 
       {facets.brands.length > 0 && (
         <div>
-          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-400">Brand</h3>
+          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-500">Brand</h3>
           <ul className="space-y-2">
             {facets.brands.map((b) => (
               <li key={b.slug}>
@@ -123,7 +123,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
                     className="size-4 cursor-pointer accent-brand"
                   />
                   <span className="flex-1">{b.name}</span>
-                  <span className="text-xs font-semibold text-neutral-400">{b.count}</span>
+                  <span className="text-xs font-semibold text-neutral-500">{b.count}</span>
                 </label>
               </li>
             ))}
@@ -135,7 +135,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
           lib/catalog-attributes.ts configures for this category. */}
       {facets.attributes.map((group) => (
         <div key={group.label}>
-          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-400">
+          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-500">
             {group.label}
           </h3>
           <ul className="space-y-2">
@@ -149,7 +149,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
                     className="size-4 cursor-pointer accent-brand"
                   />
                   <span className="flex-1">{value}</span>
-                  <span className="text-xs font-semibold text-neutral-400">{count}</span>
+                  <span className="text-xs font-semibold text-neutral-500">{count}</span>
                 </label>
               </li>
             ))}
@@ -161,7 +161,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
           0–0 price filter would filter nothing and read as a ₹0 price. */}
       {(facets.priceRange.maxPaise > 0 || searchParams.has("minPrice") || searchParams.has("maxPrice")) && (
       <div>
-        <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-400">Price (₹)</h3>
+        <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-500">Price (₹)</h3>
         <div className="flex items-center gap-2">
           <input
             inputMode="numeric"
@@ -170,7 +170,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
             aria-label="Minimum price"
             className="h-10 w-full rounded-field border border-neutral-200 px-2 text-sm font-bold focus:border-ink focus:outline-none"
           />
-          <span className="text-neutral-400">–</span>
+          <span className="text-neutral-500">–</span>
           <input
             inputMode="numeric"
             value={maxR}

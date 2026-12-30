@@ -84,7 +84,7 @@ export function MobileCategoriesView({ directory = [] }: { directory?: readonly 
           <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3">
             {group.categories.map((entry) => (
               <li key={entry.slug}>
-                <CategoryTile entry={entry} className="[&>span:last-child]:text-[11px] [&>span:last-child]:leading-[13px]" />
+                <CategoryTile entry={entry} className="[&>span:last-child]:text-xs [&>span:last-child]:leading-[13px]" />
               </li>
             ))}
           </ul>

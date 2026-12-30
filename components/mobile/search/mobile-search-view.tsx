@@ -20,6 +20,7 @@ import {
   Maximize,
   Check,
 } from "lucide-react";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useLoadMore } from "@/hooks/use-load-more";
 import { searchQueryFromParams } from "@/lib/category-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -248,6 +249,9 @@ export function MobileSearchView({
     }
   };
 
+  const voiceDialog = useDialogFocus<HTMLDivElement>(isVoiceOpen, () => void handleCloseVoice());
+  const scanDialog = useDialogFocus<HTMLDivElement>(isScanOpen, () => void handleCloseScan());
+
   const handleCloseScan = async () => {
     try {
       const { stopBarcodeScan } = await import("@/lib/native/scanner");
@@ -318,7 +322,7 @@ export function MobileSearchView({
               setQuery("");
             }}
             aria-label="Back"
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <ArrowLeft className="size-4.5" />
           </button>
@@ -341,7 +345,7 @@ export function MobileSearchView({
             onFocus={() => setShowSuggestions(true)}
             placeholder="Search cement, tools, paint..."
             aria-label="Search products"
-            className="w-full bg-transparent py-1 text-xs font-semibold text-ink outline-none placeholder:text-ink/30"
+            className="w-full bg-transparent py-1 text-base font-semibold text-ink outline-none placeholder:text-ink-500"
           />
           {query && (
             <button
@@ -352,7 +356,7 @@ export function MobileSearchView({
                 setSuggestions(null);
               }}
               aria-label="Clear search"
-              className="text-ink/40 p-1"
+              className="text-ink/70 p-1"
             >
               <X className="size-4" />
             </button>
@@ -364,7 +368,7 @@ export function MobileSearchView({
             type="button"
             onClick={triggerVoiceSearch}
             aria-label="Search by voice"
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
             title="Voice Search"
           >
             <Mic className="size-4.5" />
@@ -373,7 +377,7 @@ export function MobileSearchView({
             type="button"
             onClick={triggerBarcodeScan}
             aria-label="Scan a barcode"
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
             title="Barcode Scanner"
           >
             <Scan className="size-4.5" />
@@ -397,7 +401,7 @@ export function MobileSearchView({
                 {loadingSuggestions && (
                   <div className="flex items-center justify-center p-6 gap-2">
                     <Loader2 className="size-4 animate-spin text-brand-deep" />
-                    <span className="text-xs font-semibold text-ink/50">Fetching suggestions...</span>
+                    <span className="text-xs font-semibold text-ink/70">Fetching suggestions...</span>
                   </div>
                 )}
 
@@ -406,7 +410,7 @@ export function MobileSearchView({
                     {/* categories suggestions */}
                     {suggestions.categories.length > 0 && (
                       <div>
-                        <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+                        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
                           Matching Categories
                         </h3>
                         <div className="flex flex-wrap gap-2">
@@ -430,7 +434,7 @@ export function MobileSearchView({
                     {/* brands suggestions */}
                     {suggestions.brands.length > 0 && (
                       <div>
-                        <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+                        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
                           Matching Brands
                         </h3>
                         <div className="flex flex-wrap gap-2">
@@ -454,7 +458,7 @@ export function MobileSearchView({
                     {/* product suggestions */}
                     {suggestions.products.length > 0 && (
                       <div>
-                        <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+                        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
                           Suggested Products
                         </h3>
                         <div className="space-y-3">
@@ -478,12 +482,12 @@ export function MobileSearchView({
                                     sizes="40px"
                                   />
                                 ) : (
-                                  <div className="flex h-full items-center justify-center text-[8px] text-ink/30">VE</div>
+                                  <div className="flex h-full items-center justify-center text-xs text-ink/70">VE</div>
                                 )}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <h4 className="truncate text-xs font-bold text-ink leading-tight">{p.title}</h4>
-                                <p className="text-[9px] text-ink/50 mt-0.5 leading-none">
+                                <p className="text-xs text-ink/70 mt-0.5 leading-none">
                                   {p.brandName} • {p.pricePaise == null ? PRICE_ON_REQUEST_LABEL : formatPaise(p.pricePaise)}
                                 </p>
                               </div>
@@ -543,12 +547,12 @@ export function MobileSearchView({
                 {recentSearches.length > 0 && (
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">
+                      <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
                         Recent Searches
                       </h3>
                       <button
                         onClick={clearRecentSearches}
-                        className="text-[10px] font-bold text-danger hover:underline"
+                        className="text-xs font-bold text-danger hover:underline"
                       >
                         Clear All
                       </button>
@@ -593,7 +597,7 @@ export function MobileSearchView({
                 */}
                 {brands.length > 0 && (
                   <div>
-                    <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-3">
+                    <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-3">
                       Jump to a brand
                     </h3>
                     <div className="flex flex-wrap gap-2">
@@ -605,7 +609,7 @@ export function MobileSearchView({
                           className="flex items-center gap-1.5 rounded-full border border-mist/35 bg-surface px-4 py-2 text-xs font-bold text-ink no-underline hover:border-brand-deep active:scale-95"
                         >
                           {b.name}
-                          <span className="text-[10px] font-semibold text-ink/40">{b.count}</span>
+                          <span className="text-xs font-semibold text-ink/70">{b.count}</span>
                         </Link>
                       ))}
                     </div>
@@ -625,7 +629,7 @@ export function MobileSearchView({
                 />
                 {/* Toolbar */}
                 <div className="flex items-center justify-between border-b border-mist/10 bg-white px-4 py-2.5">
-                  <span className="text-xs font-extrabold text-ink/60 uppercase">
+                  <span className="text-xs font-extrabold text-ink/70 uppercase">
                     {initialResult.total} {initialResult.total === 1 ? "Result" : "Results"}
                   </span>
                   <button
@@ -681,7 +685,7 @@ export function MobileSearchView({
                       <h3 className="text-sm font-extrabold text-ink">
                         {filtered ? "Nothing matches these filters" : <>Nothing matches &ldquo;{initialQuery}&rdquo;</>}
                       </h3>
-                      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-ink/50">
+                      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-ink/70">
                         We stock a fixed range in Srinagar. Check the spelling, or try a
                         broader word.
                       </p>
@@ -697,10 +701,10 @@ export function MobileSearchView({
 
                     {closest.items.length > 0 ? (
                       <div className="mt-7">
-                        <h4 className="mb-3 text-[10px] font-extrabold uppercase tracking-wider text-ink/40">
+                        <h4 className="mb-3 text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
                           Closest things we do stock
                           {closest.matchedOn.length > 0 && (
-                            <span className="ml-1.5 normal-case tracking-normal text-ink/30">
+                            <span className="ml-1.5 normal-case tracking-normal text-ink/70">
                               matched on {closest.matchedOn.map((w) => `“${w}”`).join(", ")}
                             </span>
                           )}
@@ -741,12 +745,18 @@ export function MobileSearchView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-deep text-white p-6"
+            ref={voiceDialog}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Voice search"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-deep p-6 text-white outline-none"
           >
             <div className="absolute top-[calc(env(safe-area-inset-top,12px)+12px)] right-4">
               <button
+                aria-label="Close voice search"
                 onClick={handleCloseVoice}
-                className="size-10 flex items-center justify-center rounded-full bg-white/10"
+                className="size-11 flex items-center justify-center rounded-full bg-white/10"
               >
                 <X className="size-5" />
               </button>
@@ -783,12 +793,18 @@ export function MobileSearchView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex flex-col justify-between bg-black/90 text-white p-6"
+            ref={scanDialog}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Barcode scanner"
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-black/90 p-6 text-white outline-none"
           >
             <div className="flex items-center justify-between pt-[env(safe-area-inset-top,12px)]">
               <button
+                aria-label="Close scanner"
                 onClick={handleCloseScan}
-                className="size-10 flex items-center justify-center rounded-full bg-white/10"
+                className="size-11 flex items-center justify-center rounded-full bg-white/10"
               >
                 <ArrowLeft className="size-5" />
               </button>
@@ -823,7 +839,7 @@ export function MobileSearchView({
         <div className="space-y-5 pb-6">
           {/* Sorting */}
           <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Sort By
             </h4>
             <div className="grid grid-cols-2 gap-2">
@@ -852,7 +868,7 @@ export function MobileSearchView({
 
           {/* Availability */}
           <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Availability
             </h4>
             <button
@@ -873,7 +889,7 @@ export function MobileSearchView({
           {/* Brands */}
           {initialResult.facets.brands.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
                 Brands
               </h4>
               <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
@@ -898,7 +914,7 @@ export function MobileSearchView({
 
           {/* Price Range */}
           <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Price Range (₹)
             </h4>
             <div className="flex items-center gap-3">
@@ -909,7 +925,7 @@ export function MobileSearchView({
                 onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ""))}
                 className="flex-1 rounded-xl border border-mist/20 bg-surface p-2.5 text-xs font-bold text-ink outline-none focus:border-brand-deep text-center"
               />
-              <span className="text-xs text-ink/40 font-bold">to</span>
+              <span className="text-xs text-ink/70 font-bold">to</span>
               <input
                 type="tel"
                 placeholder="Max"

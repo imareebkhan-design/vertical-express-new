@@ -257,7 +257,7 @@ export function MobileSignInContent({ auth, google = false }: { auth: ReturnType
               inputMode="tel"
               autoComplete="tel"
               placeholder="98765 43210"
-              className="w-full bg-transparent text-[17px] font-bold tracking-[0.06em] text-ink placeholder:font-semibold placeholder:tracking-normal placeholder:text-ink-300 focus:outline-none"
+              className="w-full bg-transparent text-[17px] font-bold tracking-[0.06em] text-ink placeholder:font-semibold placeholder:tracking-normal placeholder:text-ink-500 focus:outline-none"
             />
           </div>
 

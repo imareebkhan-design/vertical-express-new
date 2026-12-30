@@ -37,6 +37,7 @@ import { useBackOr } from "@/hooks/use-back-or";
 import { usePincodeCheck } from "@/hooks/use-pincode-check";
 import { tierPrice } from "@/lib/tier-price";
 import { lineLabel } from "@/lib/variant-label";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { QuantityStepper } from "@/components/shop/quantity-stepper";
 import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-panel";
 
@@ -68,6 +69,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
   const photos = product.images.filter((i) => !isGenericPlaceholder(i.url));
   const [activeImg, setActiveImg] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const lightbox = useDialogFocus<HTMLDivElement>(isLightboxOpen, () => setIsLightboxOpen(false));
   const [zoomScale, setZoomScale] = useState(1);
 
   // Serviceability check state
@@ -195,7 +197,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
             goBack();
           }}
           aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+          className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
         >
           <ArrowLeft className="size-4.5" />
         </button>
@@ -204,7 +206,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
           <button
             onClick={handleShare}
             aria-label="Share"
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <Share2 className="size-4.5 text-ink/40" />
           </button>
@@ -212,9 +214,9 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
             onClick={handleWishlistToggle}
             aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
             aria-pressed={saved}
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
-            <Heart className={cn("size-4.5 transition-colors", saved ? "fill-ink text-ink" : "text-ink/40")} />
+            <Heart className={cn("size-4.5 transition-colors", saved ? "fill-ink text-ink" : "text-ink/70")} />
           </button>
         </div>
       </div>
@@ -273,7 +275,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
       <div className="p-4 space-y-4">
         {/* Brand & Title */}
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-brand-deep">
+          <span className="text-[11px] font-extrabold uppercase tracking-widest text-brand-deep">
             {product.brandName}
           </span>
           <h1 className="text-base font-extrabold text-ink mt-1 leading-snug">
@@ -294,19 +296,19 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
               {formatPaise(selectedVariant.pricePaise)}
             </span>
             {struckMrp != null && (
-              <span className="text-xs text-ink/40 line-through">
+              <span className="text-xs text-ink/70 line-through">
                 {formatPaise(struckMrp)}
               </span>
             )}
             {discount && (
-              <span className="rounded-md bg-amber-soft px-1.5 py-0.5 text-[10px] font-extrabold text-ink">
+              <span className="rounded-md bg-amber-soft px-1.5 py-0.5 text-xs font-extrabold text-ink">
                 {discount}% OFF
               </span>
             )}
           </div>
           )}
           {selectedVariant && (
-            <span className="text-[10px] text-ink/40 font-semibold mt-1 block">
+            <span className="text-xs text-ink/70 font-semibold mt-1 block">
               Inclusive of all taxes
             </span>
           )}
@@ -322,7 +324,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
         {/* Variant Selector */}
         {product.variants.length > 1 && (
           <div className="border-t border-mist/10 pt-4">
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Choose an option
             </h4>
             <div className="flex flex-wrap gap-2">
@@ -352,7 +354,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
             (not in COMMERCE_MODE=catalogue; the desktop PDP hides it the same way). */}
         {selectedVariant && orderingOpen && (
         <div className="border-t border-mist/10 pt-4 space-y-3">
-          <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">
+          <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
             Check delivery
           </h4>
           <form onSubmit={handlePincodeSubmit} className="flex gap-2">
@@ -476,7 +478,7 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
                 <div className="px-4 pb-4 pt-1 divide-y divide-mist/10">
                   {product.specs.map((s) => (
                     <div key={s.label} className="flex justify-between py-2 text-xs">
-                      <span className="font-semibold text-ink/50">{s.label}</span>
+                      <span className="font-semibold text-ink/70">{s.label}</span>
                       <span className="font-bold text-ink text-right">{s.value}</span>
                     </div>
                   ))}
@@ -547,15 +549,15 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
                       sizes="100px"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[10px] text-ink/20">VE</div>
+                    <div className="flex h-full items-center justify-center text-xs text-ink/20">VE</div>
                   )}
                 </div>
                 <div className="mt-2 min-w-0">
-                  <h4 className="truncate text-[10px] font-extrabold uppercase text-brand-deep leading-none">
+                  <h4 className="truncate text-[11px] font-extrabold uppercase text-brand-deep leading-none">
                     {item.brandName}
                   </h4>
                   <p className="truncate text-xs font-bold text-ink mt-0.5 leading-tight">{item.title}</p>
-                  <p className="text-[10px] font-extrabold text-ink mt-1 leading-none">
+                  <p className="text-xs font-extrabold text-ink mt-1 leading-none">
                     {item.pricePaise == null ? PRICE_ON_REQUEST_LABEL : formatPaise(item.pricePaise)}
                   </p>
                 </div>
@@ -629,20 +631,27 @@ export function MobileProductView({ product, related, boughtWith }: MobileProduc
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex flex-col justify-between bg-black text-white p-6"
+            ref={lightbox}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Product photo"
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-black p-6 text-white outline-none"
           >
             <div className="flex items-center justify-between pt-[env(safe-area-inset-top,12px)]">
               <button
+                aria-label="Close photo"
                 onClick={() => setIsLightboxOpen(false)}
-                className="size-10 flex items-center justify-center rounded-full bg-white/10 active:bg-white/20"
+                className="size-11 flex items-center justify-center rounded-full bg-white/10 active:bg-white/20"
               >
                 <X className="size-5" />
               </button>
               <h2 className="text-xs font-bold uppercase tracking-wider">Image Zoom</h2>
               <div className="flex gap-1.5">
                 <button
+                  aria-label="Zoom in"
                   onClick={() => setZoomScale(s => Math.min(s + 0.5, 3.5))}
-                  className="size-10 flex items-center justify-center rounded-full bg-white/10 active:bg-white/20"
+                  className="size-11 flex items-center justify-center rounded-full bg-white/10 active:bg-white/20"
                 >
                   <ZoomIn className="size-4.5" />
                 </button>

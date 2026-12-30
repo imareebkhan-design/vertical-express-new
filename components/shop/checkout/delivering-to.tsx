@@ -28,8 +28,8 @@ export function PinBadge({ address, className }: { address: Pick<Addr, "latitude
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold leading-none",
-        pinned ? "bg-success/10 text-success" : "bg-mist/20 text-ink/60",
+        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-extrabold leading-none",
+        pinned ? "bg-success/10 text-success" : "bg-mist/20 text-ink/70",
         className
       )}
     >
@@ -55,7 +55,7 @@ export function DeliveringTo({ address, className }: { address: Addr | null | un
         <span className="font-extrabold text-ink">Delivering to </span>
         <span className="capitalize">{address.label}</span> · {address.line1} — {address.pincode}
       </p>
-      <p className={cn("mt-0.5 font-bold", pinned ? "text-success" : "text-ink/60")}>
+      <p className={cn("mt-0.5 font-bold", pinned ? "text-success" : "text-ink/70")}>
         {pinned
           ? "Map pin confirmed."
           : "No map pin: the driver finds this site by its address and pincode, and an arrival time from the route isn't available."}

@@ -108,7 +108,7 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
         {/* Badges Overlay */}
         <div className="flex items-center justify-between gap-1 mb-2">
           {discount && item.inStock ? (
-            <span className="rounded-md bg-amber-soft px-1.5 py-0.5 text-[11px] font-extrabold text-ink">
+            <span className="rounded-md bg-amber-soft px-1.5 py-0.5 text-xs font-extrabold text-ink">
               -{discount}% OFF
             </span>
           ) : <div />}
@@ -158,7 +158,7 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
             <Heart
               className={cn(
                 "size-4 transition-colors",
-                saved ? "fill-ink text-ink" : "text-ink/40"
+                saved ? "fill-ink text-ink" : "text-ink/70"
               )}
             />
           </button>
@@ -175,10 +175,10 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
 
         {/* Rating */}
         {item.ratingCount > 0 && (
-          <div className="flex items-center gap-1 mt-1 text-[10px] font-bold text-ink/60">
+          <div className="flex items-center gap-1 mt-1 text-xs font-bold text-ink/70">
             <Star className="size-3 fill-amber-400 text-amber-400" />
             <span>{item.ratingAvg.toFixed(1)}</span>
-            <span className="text-ink/35">({item.ratingCount})</span>
+            <span className="text-ink/70">({item.ratingCount})</span>
           </div>
         )}
       </div>
@@ -186,7 +186,7 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
       {/* Pricing & Add Button */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-mist/20">
         {!sellable ? (
-          <p className="text-[11px] font-extrabold text-ink/70 leading-tight">{PRICE_ON_REQUEST_LABEL}</p>
+          <p className="text-xs font-extrabold text-ink/70 leading-tight">{PRICE_ON_REQUEST_LABEL}</p>
         ) : (
         <div>
           <p className="text-sm font-extrabold text-ink leading-tight">{formatPaise(sellable.pricePaise)}</p>
@@ -199,7 +199,7 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
         {/* Button / Quantity Selector */}
         {!sellable ? null : !orderingOpen ? (
           /* COMMERCE_MODE=catalogue: the card is a link to the product page and its enquiry form. */
-          <span className="flex h-8 items-center rounded-xl bg-brand-deep px-3 text-[11px] font-extrabold text-white">
+          <span className="flex h-8 items-center rounded-xl bg-brand-deep px-3 text-xs font-extrabold text-white">
             {ENQUIRE_LABEL}
           </span>
         ) : item.inStock && item.variantCount > 1 ? (
@@ -243,7 +243,7 @@ export function MobileProductCard({ item }: MobileProductCardProps) {
             className={cn(
               "relative z-10 flex size-10 items-center justify-center rounded-xl transition-all shadow-xs",
               !item.inStock
-                ? "bg-mist/30 text-ink/30 cursor-not-allowed" :"bg-brand-deep text-white hover:opacity-95 active:scale-90"
+                ? "bg-mist/30 text-ink/70 cursor-not-allowed" :"bg-brand-deep text-white hover:opacity-95 active:scale-90"
             )}
             title={!item.inStock ? "Out of stock" : "Quick Add to Cart"}
           >

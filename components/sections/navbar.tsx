@@ -67,7 +67,7 @@ function PrimaryHeader() {
               <MapPin className="size-4 flex-none text-ink-500" aria-hidden />
               {hasChosenLocation ? (
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-ink-500">Deliver to</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-500">Deliver to</span>
                   <span className="truncate text-[13px] font-bold">{locationLabel}</span>
                 </span>
               ) : (
@@ -110,7 +110,7 @@ function PrimaryHeader() {
       </div>
 
       {/* =========================================================================
-          MOBILE TOP APP BAR (< 1024px)
+          TABLET TOP BAR (768–1023px; phones draw their own)
           ========================================================================= */}
       <div className="flex h-16 w-full items-center justify-between px-4 lg:hidden">
         {/* Left: Brand Icon + Title */}
@@ -118,22 +118,31 @@ function PrimaryHeader() {
           <Logo className="h-auto w-[140px]" />
         </Link>
 
-        {/* Right: Search, Cart, Account */}
-        <div className="flex items-center gap-2">
-          <Link
-            href="/search"
-            className="flex size-[38px] items-center justify-center rounded-full bg-paper shadow-card text-ink hover:bg-hush"
-            aria-label="Search"
+        {/* Right: where to, categories, search, account, cart. The phone tab bar is
+            not drawn at this width, so the header carries what it carries there. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={openLocationModal}
+            aria-label={hasChosenLocation ? `Deliver to ${locationLabel}. Change` : "Where should we deliver?"}
+            className="inline-flex h-11 min-w-0 max-w-[240px] cursor-pointer items-center gap-2 rounded-full bg-paper px-4 text-[13px] font-bold text-ink shadow-card hover:bg-hush"
           >
-            <Search className="size-4.5" />
+            <MapPin className="size-4 flex-none text-ink-500" aria-hidden />
+            <span className="truncate">{hasChosenLocation ? locationLabel : "Set location"}</span>
+          </button>
+          <Link href="/categories" aria-label="All categories" className="grid size-11 flex-none place-items-center rounded-full bg-paper text-ink shadow-card hover:bg-hush">
+            <LayoutGrid className="size-4.5" aria-hidden />
           </Link>
-
+          <Link href="/search" aria-label="Search" className="grid size-11 flex-none place-items-center rounded-full bg-paper text-ink shadow-card hover:bg-hush">
+            <Search className="size-4.5" aria-hidden />
+          </Link>
+          <AccountButton />
           <Link
             href="/cart"
-            className="relative flex size-[38px] items-center justify-center rounded-full bg-paper shadow-card text-ink hover:bg-hush"
+            className="relative grid size-11 flex-none place-items-center rounded-full bg-paper text-ink shadow-card hover:bg-hush"
             aria-label={`Cart, ${count} items`}
           >
-            <ShoppingCart className="size-4.5" />
+            <ShoppingCart className="size-4.5" aria-hidden />
             {count > 0 && (
               <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-extrabold text-ink tabular-nums">
                 {count}
@@ -191,7 +200,14 @@ function CategoryNavigation() {
               className="relative"
               onMouseEnter={() => setOpenGroup(group.label)}
               onMouseLeave={() => setOpenGroup(null)}
+              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpenGroup((g) => (g === group.label ? null : g)); }}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape" || !isOpen) return;
+                setOpenGroup(null);
+                e.currentTarget.querySelector("button")?.focus();
+              }}
             >
+              <div className="flex items-center">
               <Link
                 href={group.href}
                 className={cn(
@@ -200,8 +216,18 @@ function CategoryNavigation() {
                 )}
               >
                 <span>{group.label}</span>
-                <ChevronDown className="size-3 text-ink-300 transition-transform" aria-hidden />
               </Link>
+              {/* Hover opens it for a mouse; this opens it for a keyboard or a finger. */}
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-label={`${group.label} categories`}
+                onClick={() => setOpenGroup(isOpen ? null : group.label)}
+                className="grid h-[34px] w-6 cursor-pointer place-items-center rounded-full text-ink-500 hover:text-ink"
+              >
+                <ChevronDown className={cn("size-3 transition-transform", isOpen && "rotate-180")} aria-hidden />
+              </button>
+              </div>
 
               {/* Dropdown Menu */}
               <AnimatePresence>

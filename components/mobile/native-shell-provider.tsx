@@ -190,7 +190,7 @@ export function NativeShellProvider({ children }: { children: React.ReactNode })
           <WifiOff className="size-10" />
         </div>
         <h2 className="text-xl font-extrabold text-ink">Connection Lost</h2>
-        <p className="mt-2 text-sm text-ink/60 max-w-xs leading-relaxed">
+        <p className="mt-2 text-sm text-ink/70 max-w-xs leading-relaxed">
           Please check your network settings. Vertical Express will automatically reconnect when a connection is restored.
         </p>
         <button

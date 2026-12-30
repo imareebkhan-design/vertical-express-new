@@ -50,7 +50,7 @@ export function MobileAttributeRail({
             className="rounded-[18px] bg-paper p-3.5 no-underline shadow-card active:opacity-90"
           >
             <p className="text-[13px] font-bold leading-[17px] text-ink">{value}</p>
-            <p className="mt-1 text-[11px] font-semibold tabular-nums text-ink-500">
+            <p className="mt-1 text-xs font-semibold tabular-nums text-ink-500">
               {count} {count === 1 ? "product" : "products"}
             </p>
           </Link>

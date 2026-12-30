@@ -60,7 +60,7 @@ export function ContentPage({
             <p className="mt-4 text-[15px] leading-relaxed font-medium text-ink-700">{intro}</p>
           )}
           {updated && (
-            <p className="mt-4 inline-block rounded-full bg-chip px-3 py-1 text-[11px] font-bold text-ink-700">
+            <p className="mt-4 inline-block rounded-full bg-chip px-3 py-1 text-xs font-bold text-ink-700">
               Last updated {updated}
             </p>
           )}
@@ -79,14 +79,14 @@ export function ContentPage({
         <div className="mt-10 grid gap-10 lg:grid-cols-[220px_1fr]">
           <nav aria-label="On this page" className="hidden lg:block">
             <div className="sticky top-24 rounded-[1.25rem] bg-white p-4 shadow-card">
-              <p className="px-2 pb-2 text-[10px] font-extrabold uppercase tracking-[0.09em] text-ink-500">
+              <p className="px-2 pb-2 text-[11px] font-extrabold uppercase tracking-[0.09em] text-ink-500">
                 On this page
               </p>
               <ul>
                 {grouped.map(({ key, group, items }) => (
                   <li key={key}>
                     {group && (
-                      <p className="px-2 pb-1 pt-3 text-[10px] font-extrabold uppercase tracking-[0.09em] text-ink-300 first:pt-0">
+                      <p className="px-2 pb-1 pt-3 text-[11px] font-extrabold uppercase tracking-[0.09em] text-ink-500 first:pt-0">
                         {group}
                       </p>
                     )}

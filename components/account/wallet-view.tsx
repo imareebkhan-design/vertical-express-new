@@ -75,7 +75,7 @@ export function WalletView({ balancePaise, transactions }: WalletViewProps) {
                       <p className="text-sm font-extrabold text-ink">
                         {tx.description ?? (isCredit ? "Cashback Credited" : "Wallet Debit")}
                       </p>
-                      <p className="text-xs font-semibold text-neutral-400">
+                      <p className="text-xs font-semibold text-neutral-500">
                         {new Date(tx.createdAt).toLocaleDateString("en-IN", {
                           day: "numeric",
                           month: "short",

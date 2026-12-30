@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Loader2, X } from "lucide-react";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { submitBooking } from "@/actions/booking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,8 @@ export function BookingModal({
     onClose();
   };
 
+  const dialog = useDialogFocus<HTMLDivElement>(open, close);
+
   return (
     <AnimatePresence>
       {open && (
@@ -65,6 +68,8 @@ export function BookingModal({
           onClick={close}
         >
           <motion.div
+            ref={dialog}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={`Book ${serviceName}`}
@@ -140,7 +145,7 @@ export function BookingModal({
                       rows={3}
                       required
                       placeholder="e.g. 3BHK full interior, or waterproofing for a 1200 sq ft terrace"
-                      className="w-full rounded-field border border-neutral-300 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-neutral-400 focus:border-ink focus:outline-none"
+                      className="w-full rounded-field border border-neutral-300 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-neutral-500 focus:border-ink focus:outline-none"
                     />
                   </Field>
 

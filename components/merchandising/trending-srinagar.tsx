@@ -80,7 +80,7 @@ export function TrendingSrinagar({
                     <Link
                       key={c.slug}
                       href={`/category/${c.slug}`}
-                      className="inline-flex min-h-8 items-center gap-0.5 rounded-full bg-chip px-3 text-[11.5px] font-bold text-ink no-underline transition-colors hover:bg-hush"
+                      className="inline-flex min-h-8 items-center gap-0.5 rounded-full bg-chip px-3 text-xs font-bold text-ink no-underline transition-colors hover:bg-hush"
                     >
                       {c.label}
                       <ChevronRight className="size-3" aria-hidden />

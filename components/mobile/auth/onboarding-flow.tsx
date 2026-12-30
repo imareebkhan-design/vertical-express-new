@@ -78,7 +78,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         {!isLast && (
           <button
             onClick={handleSkip}
-            className="text-xs font-semibold text-ink/60 hover:text-ink transition-colors"
+            className="text-xs font-semibold text-ink/70 hover:text-ink transition-colors"
           >
             Skip
           </button>

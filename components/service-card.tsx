@@ -31,7 +31,7 @@ export function ServiceCard({ service }: { service: ServiceCategory }) {
 
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {service.items.map((item) => (
-            <li key={item} className="rounded-chip bg-surface px-2 py-0.5 text-[11px] font-bold text-neutral-600">
+            <li key={item} className="rounded-chip bg-surface px-2 py-0.5 text-xs font-bold text-neutral-600">
               {item}
             </li>
           ))}

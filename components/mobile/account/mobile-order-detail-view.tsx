@@ -241,7 +241,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
         <div className="rounded-2xl border border-mist/15 bg-white p-4 shadow-2xs flex items-center justify-between">
           <div>
             <h2 className="text-sm font-extrabold text-ink leading-none">{order.orderNo}</h2>
-            <p className="text-[10px] text-ink/40 font-semibold mt-1.5 leading-none">
+            <p className="text-xs text-ink/70 font-semibold mt-1.5 leading-none">
               Placed {new Date(order.placedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
             </p>
           </div>
@@ -251,7 +251,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
         {/* Timeline Tracking Stepper */}
         {!cancelled && (
           <div className="rounded-2xl border border-mist/15 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/35 leading-none">
+            <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
               Order Status
             </h3>
             <ol className="flex items-center justify-between">
@@ -263,15 +263,15 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
                       {i > 0 && <span className={cn("h-0.5 flex-1", currentIdx >= i ? "bg-brand" : "bg-mist/20")} />}
                       <span
                         className={cn(
-                          "grid size-7 shrink-0 place-items-center rounded-full text-[10px] font-extrabold",
-                          done ? "bg-brand text-ink" : "bg-mist/20 text-ink/35"
+                          "grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold",
+                          done ? "bg-brand text-ink" : "bg-mist/20 text-ink/70"
                         )}
                       >
                         {i + 1}
                       </span>
                       {i < TIMELINE.length - 1 && <span className={cn("h-0.5 flex-1", currentIdx > i ? "bg-brand" : "bg-mist/20")} />}
                     </div>
-                    <span className={cn("mt-2 text-[9px] font-extrabold", done ? "text-ink" : "text-ink/35")}>
+                    <span className={cn("mt-2 text-xs font-extrabold", done ? "text-ink" : "text-ink/70")}>
                       {TIMELINE_LABEL[step]}
                     </span>
                   </li>
@@ -309,7 +309,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
 
         {/* Items detail list */}
         <div className="rounded-2xl border border-mist/15 bg-white p-4 shadow-2xs space-y-4">
-          <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/35 leading-none">
+          <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
             Items Included
           </h3>
           <ul className="divide-y divide-mist/10">
@@ -324,7 +324,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
                 </span>
                 <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
                   <p className="line-clamp-2 text-xs font-bold text-ink leading-tight">{lineLabel(item)}</p>
-                  <p className="text-[10px] font-semibold text-ink/45 mt-1 leading-none">
+                  <p className="text-xs font-semibold text-ink/70 mt-1 leading-none">
                     {formatPaise(item.unitPricePaise)} × {item.qty}
                   </p>
                 </div>
@@ -336,7 +336,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
           <dl className="space-y-1.5 border-t border-mist/10 pt-3 text-xs font-bold text-ink/80">
             {totals.lines.map((l) => (
               <div key={l.label} className="flex justify-between">
-                <dt className="font-semibold text-ink/50">{l.label}</dt>
+                <dt className="font-semibold text-ink/70">{l.label}</dt>
                 <dd className={l.value === "FREE" ? "font-bold text-ink" : ""}>{l.value}</dd>
               </div>
             ))}
@@ -345,8 +345,8 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
               <dd className="text-brand-deep">{totals.total}</dd>
             </div>
           </dl>
-          {totals.discountNote && <p className="text-[10px] font-bold text-success">{totals.discountNote}</p>}
-          <div className="border-t border-mist/10 pt-3 text-[10px] font-bold text-ink/45">
+          {totals.discountNote && <p className="text-xs font-bold text-success">{totals.discountNote}</p>}
+          <div className="border-t border-mist/10 pt-3 text-xs font-bold text-ink/70">
             Payment: {paymentLabel(payment)}
           </div>
         </div>
@@ -360,7 +360,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
             <span className="text-xs font-extrabold text-ink capitalize">
               {addr.label} · {addr.name}
             </span>
-            <p className="text-[11px] font-semibold text-ink/60 mt-1 leading-snug">
+            <p className="text-xs font-semibold text-ink/70 mt-1 leading-snug">
               {addr.line1}
               {addr.line2 ? `, ${addr.line2}` : ""}, {addr.city}, {addr.state} — {addr.pincode}
               <br />
@@ -411,7 +411,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
 
           {/* Paid online — no self-cancel: nothing refunds the payment yet (ISS-025). */}
           {!isPendingPayment && cancelState.kind === "paid-online" && (
-            <p className="rounded-xl border border-mist/20 bg-white p-3 text-[11px] font-semibold leading-snug text-ink/70">
+            <p className="rounded-xl border border-mist/20 bg-white p-3 text-xs font-semibold leading-snug text-ink/70">
               This order is paid, so it can’t be cancelled here. To cancel it, email{" "}
               <a href={`mailto:${CONTACT.email}?subject=Cancel%20order%20${order.orderNo}`} className="font-bold text-ink underline">
                 {CONTACT.email}

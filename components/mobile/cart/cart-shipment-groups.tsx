@@ -64,11 +64,11 @@ export function CartShipmentGroups({
                   Shipment {group.sequence} of {total}
                 </span>
               )}
-              <span className="text-[11.5px] font-medium text-ink-500">
+              <span className="text-xs font-medium text-ink-500">
                 {group.itemCount} {group.itemCount === 1 ? "item" : "items"}
               </span>
             </div>
-            <p className="mt-1.5 text-[11.5px] font-medium leading-4 text-ink-500">
+            <p className="mt-1.5 text-xs font-medium leading-4 text-ink-500">
               {group.speedClass === "express"
                 ? "Small goods from the Srinagar store."
                 : "Heavy material by truck, unloaded at the gate."}

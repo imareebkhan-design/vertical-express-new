@@ -516,7 +516,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
             router.back();
           }}
           aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+          className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
         >
           <ArrowLeft className="size-4.5" />
         </button>
@@ -558,9 +558,9 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs">
             <label
               htmlFor="m-contact-email"
-              className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40"
+              className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70"
             >
-              Email for your receipt <span className="text-ink/30">(optional)</span>
+              Email for your receipt <span className="text-ink/70">(optional)</span>
             </label>
             <input
               id="m-contact-email"
@@ -572,7 +572,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               onChange={(e) => setContactEmail(e.target.value)}
               className="mt-2 h-11 w-full rounded-xl border border-mist/30 bg-white px-3 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink"
             />
-            <p className="mt-2 text-[10px] font-semibold leading-[14px] text-ink/45">
+            <p className="mt-2 text-xs font-semibold leading-[14px] text-ink/70">
               We do not send SMS yet. Leave it blank and your order is still placed — you will
               find it under My Orders.
             </p>
@@ -582,19 +582,19 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         {/* Addresses Picker */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">
+            <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
               Delivery Address
             </h3>
             <button
               onClick={openAddAddressSheet}
-              className="flex items-center gap-1 text-[10px] font-extrabold text-brand-deep hover:underline"
+              className="flex min-h-11 items-center gap-1 text-xs font-extrabold text-brand-deep hover:underline"
             >
               <Plus className="size-3" /> Add Address
             </button>
           </div>
 
           {addresses.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-mist/30 p-8 text-center text-xs font-bold text-ink/45 bg-white">
+            <div className="rounded-2xl border border-dashed border-mist/30 p-8 text-center text-xs font-bold text-ink/70 bg-white">
               No addresses saved. Add an address to continue.
             </div>
           ) : (
@@ -609,26 +609,30 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                 return (
                   <div
                     key={addr.id}
-                    role="radio"
-                    aria-checked={isSelected}
-                    tabIndex={0}
-                    onClick={choose}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        choose();
-                      }
-                    }}
                     className={cn(
-                      "rounded-2xl border p-4 flex gap-3 text-left transition-all active:scale-[0.99]",
+                      "rounded-2xl border p-4 transition-all",
                       isSelected
                         ? "border-brand-deep bg-brand-deep/5 shadow-xs"
                         : "border-mist/25 bg-white"
                     )}
                   >
+                    {/* Edit and Delete sit beside the choice, not inside it: a radio
+                        may not contain other controls. */}
+                    <div
+                      role="radio"
+                      aria-checked={isSelected}
+                      tabIndex={0}
+                      onClick={choose}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          choose();
+                        }
+                      }}
+                      className="flex cursor-pointer gap-3 text-left"
+                    >
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-mist/20 text-ink/65">
-                      <MapPin className="size-4.5" />
+                      <MapPin className="size-4.5" aria-hidden />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -636,25 +640,26 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                           {addr.label} · {addr.name}
                         </span>
                         {addr.isDefault && (
-                          <span className="rounded-md bg-mist/20 px-1 py-0.5 text-[8px] font-extrabold uppercase text-ink/50 leading-none">
+                          <span className="rounded-md bg-mist/20 px-1 py-0.5 text-[11px] font-extrabold uppercase text-ink/70 leading-none">
                             Default
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] font-semibold text-ink/60 mt-1 leading-snug">
+                      <p className="text-xs font-semibold text-ink/70 mt-1 leading-snug">
                         {addr.line1}
                         {addr.line2 ? `, ${addr.line2}` : ""}, {addr.city}, {addr.state} — {addr.pincode}
                         <br />
                         Phone: {addr.phone}
                       </p>
                       <PinBadge address={addr} className="mt-1.5" />
-                      <div className="flex gap-3 mt-3 pt-3 border-t border-mist/10">
+                    </div>
+                    </div>
+                      <div className="ml-12 mt-3 flex gap-3 border-t border-mist/10 pt-1">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openEditAddressSheet(addr);
-                          }}
-                          className="text-[10px] font-bold text-brand-deep hover:underline"
+                          type="button"
+                          onClick={() => openEditAddressSheet(addr)}
+                          aria-label={`Edit address for ${addr.name}`}
+                          className="min-h-11 min-w-11 text-left text-xs font-bold text-brand-deep hover:underline"
                         >
                           Edit
                         </button>
@@ -667,7 +672,6 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                           }}
                         />
                       </div>
-                    </div>
                   </div>
                 );
               })}
@@ -699,7 +703,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
             3, which the phone never had (W-B1-G1). Same components, same words. */}
         {selected && totals && (
           <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs">
-            <h3 className="mb-3 text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
+            <h3 className="mb-3 text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
               How fast
             </h3>
             <ExpressChoice
@@ -715,7 +719,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         {shipments.length > 0 && (
           <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs">
             <div className="mb-1 flex items-center justify-between">
-              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">Your shipments</h3>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">Your shipments</h3>
               <Link href="/cart" className="inline-flex min-h-11 items-center text-[13px] font-bold text-ink underline underline-offset-2">
                 Edit cart
               </Link>
@@ -727,7 +731,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                 {/* Coupons experience */}
         {selected && (
           <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs space-y-3">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
+            <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
               Apply Coupons
             </h3>
 
@@ -741,7 +745,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                 </div>
                 <button
                   onClick={handleRemoveCoupon}
-                  className="text-xs font-bold text-danger hover:underline p-1"
+                  className="min-h-11 px-2 text-xs font-bold text-danger hover:underline"
                 >
                   Remove
                 </button>
@@ -754,7 +758,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                   aria-label="Coupon code"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  className="flex-1 rounded-xl border border-mist/20 bg-surface p-3 text-xs font-bold text-ink outline-none focus:border-brand-deep placeholder:text-ink/30"
+                  className="flex-1 rounded-xl border border-mist/20 bg-surface p-3 text-xs font-bold text-ink outline-none focus:border-brand-deep placeholder:text-ink-500"
                 />
                 <button
                   type="submit"
@@ -767,7 +771,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
             )}
 
             {couponMsg && (
-              <p className={cn("text-[10px] font-bold", couponMsg.success ? "text-ink" : "text-ink-700")}>
+              <p className={cn("text-xs font-bold", couponMsg.success ? "text-ink" : "text-ink-700")}>
                 {couponMsg.text}
               </p>
             )}
@@ -777,7 +781,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         {/* Payment Methods */}
         {selected && totals && totals.serviceable && (
           <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs space-y-3">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
+            <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
               Payment Method
             </h3>
             <div className="space-y-2">
@@ -814,7 +818,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                 className={cn(
                   "flex items-center justify-between w-full rounded-xl border p-3.5 text-left text-xs font-bold transition-all",
                   !totals.codAllowed
-                    ? "opacity-50 bg-mist/5 text-ink/30 cursor-not-allowed border-transparent"
+                    ? "opacity-50 bg-mist/5 text-ink/70 cursor-not-allowed border-transparent"
                     : paymentMethod === "cod" ?"border-brand-deep bg-brand-deep/5 text-brand-deep" :"border-mist/20 bg-surface text-ink/75"
                 )}
               >
@@ -834,7 +838,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
               )}
             </div>
             {!totals.codAllowed && (
-              <span className="text-[9px] text-danger font-bold mt-1 block">
+              <span className="text-xs text-danger font-bold mt-1 block">
                 Cash on delivery isn&apos;t available right now
               </span>
             )}
@@ -844,7 +848,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
         {/* Order Totals Summary */}
         {selected && (
           <div className="rounded-2xl border border-mist/20 bg-white p-4 shadow-2xs space-y-4">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
+            <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
               Order Summary
             </h3>
 
@@ -864,8 +868,8 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                   <CheckoutSummaryLines totals={totals} variant="phone" />
 
                   {/* Delivery Serviceability alert banner */}
-                  <div className="border-t border-mist/10 pt-3 flex items-center justify-between text-[11px]">
-                    <span className="font-extrabold text-ink/40 uppercase">Delivery ETA</span>
+                  <div className="border-t border-mist/10 pt-3 flex items-center justify-between text-xs">
+                    <span className="font-extrabold text-ink/70 uppercase">Delivery ETA</span>
                     <span className={cn("font-extrabold", totals.serviceable ? "text-ink" : "text-ink-700")}>
                       {/* `serviceable` says we deliver here, not that we
                           promised a time. The pincode quote covers the quick
@@ -898,7 +902,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           <DeliveringTo address={selected} className="mb-2.5" />
           <div className="flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-extrabold text-ink/40 uppercase block leading-none">Total Payable</span>
+            <span className="text-[11px] font-extrabold text-ink/70 uppercase block leading-none">Total Payable</span>
             <span className="text-base font-extrabold text-ink mt-1.5 block leading-none">
               {payable ? formatPaise(totals.totalPaise) : "—"}
             </span>
@@ -951,7 +955,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           ) : (
             <div className="space-y-2">
               <AddressLocation value={pinned} onChange={choosePin} />
-              <button type="button" onClick={() => setManual(true)} className="text-[11px] font-bold text-ink/50 underline underline-offset-2">
+              <button type="button" onClick={() => setManual(true)} className="text-xs font-bold text-ink/70 underline underline-offset-2">
                 Can&apos;t find it? Enter the address without the map
               </button>
             </div>
@@ -959,7 +963,7 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
 
           {/* Address Label */}
           <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Address Label
             </h4>
             <div className="flex gap-2">
@@ -986,60 +990,64 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           {/* Contact Details */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-name" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Name
               </label>
               <input
+                id="address-name"
                 type="text"
                 required
                 value={addressForm.name}
                 onChange={(e) => setAddressForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Contractor/Owner Name"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-phone" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Phone
               </label>
               <input
+                id="address-phone"
                 type="tel"
                 required
                 value={addressForm.phone}
                 onChange={(e) => setAddressForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "") }))}
                 placeholder="10-digit number"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
           </div>
 
           {/* Address Line 1 */}
           <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+            <label htmlFor="address-house-flat-floor" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
               House / flat / floor
             </label>
             <input
+              id="address-house-flat-floor"
               type="text"
               required
               value={addressForm.line1}
               onChange={(e) => setAddressForm((f) => ({ ...f, line1: e.target.value }))}
               placeholder="e.g. Site No. 4, Lane 2"
-              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
             />
           </div>
 
           {/* Street / area — from the map pin unless typed by hand */}
           {manual ? (
           <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+            <label htmlFor="address-address-line-2-street-area" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
               Address Line 2 (Street, Area)
             </label>
             <input
+              id="address-address-line-2-street-area"
               type="text"
               value={addressForm.line2 ?? ""}
               onChange={(e) => setAddressForm((f) => ({ ...f, line2: e.target.value }))}
               placeholder="e.g. Rajbagh"
-              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
             />
           </div>
           ) : null}
@@ -1047,73 +1055,76 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
           {/* City and state: pre-filled from the pin when it has them, always the customer's to correct — never assumed. */}
           <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="address-city" className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">City</label>
+                  <label htmlFor="address-city" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">City</label>
                   <input
                     id="address-city"
                     type="text"
                     required
                     value={addressForm.city}
                     onChange={(e) => setAddressForm((f) => ({ ...f, city: e.target.value }))}
-                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
                   />
                 </div>
                 <div>
-                  <label htmlFor="address-state" className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">State</label>
+                  <label htmlFor="address-state" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">State</label>
                   <input
                     id="address-state"
                     type="text"
                     required
                     value={addressForm.state}
                     onChange={(e) => setAddressForm((f) => ({ ...f, state: e.target.value }))}
-                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
                   />
                 </div>
           </div>
-          <p className="text-[10px] font-semibold text-ink/50">{STATE_FROM_PINCODE_NOTE}</p>
+          <p className="text-xs font-semibold text-ink/70">{STATE_FROM_PINCODE_NOTE}</p>
 
           {/* Landmark, delivery instructions, and the pincode when typed by hand */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-landmark" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Landmark
               </label>
               <input
+                id="address-landmark"
                 type="text"
                 value={addressForm.landmark ?? ""}
                 onChange={(e) => setAddressForm((f) => ({ ...f, landmark: e.target.value }))}
                 placeholder="e.g. Near Mosque"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
             {manual ? (
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-pincode" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Pincode
               </label>
               <input
+                id="address-pincode"
                 type="tel"
                 maxLength={6}
                 required
                 value={addressForm.pincode}
                 onChange={(e) => setAddressForm((f) => ({ ...f, pincode: e.target.value.replace(/\D/g, "") }))}
                 placeholder="6-digit pin"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
             ) : null}
           </div>
 
           <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+            <label htmlFor="address-delivery-instructions-optional" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
               Delivery instructions (optional)
             </label>
             <input
+              id="address-delivery-instructions-optional"
               type="text"
               maxLength={240}
               value={addressForm.accessNote ?? ""}
               onChange={(e) => setAddressForm((f) => ({ ...f, accessNote: e.target.value }))}
               placeholder="e.g. Truck can reach the rear gate"
-              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
             />
           </div>
 

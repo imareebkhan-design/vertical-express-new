@@ -35,7 +35,7 @@ export function Pagination({ page, perPage, total }: { page: number; perPage: nu
       {windowPages.map((p, i) => (
         <span key={p} className="flex items-center gap-1.5">
           {i > 0 && windowPages[i - 1] !== p - 1 && (
-            <span className="px-1 text-sm font-bold text-neutral-400">…</span>
+            <span className="px-1 text-sm font-bold text-neutral-500">…</span>
           )}
           <button
             onClick={() => go(p)}

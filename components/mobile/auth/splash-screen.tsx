@@ -35,7 +35,7 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
         </div>
         <div className="text-center">
           <h1 className="text-xl font-bold tracking-tight text-ink">Vertical Express</h1>
-          <p className="text-xs text-ink/60 font-medium mt-0.5">Construction Material Delivered</p>
+          <p className="text-xs text-ink/70 font-medium mt-0.5">Construction Material Delivered</p>
         </div>
       </div>
     </div>

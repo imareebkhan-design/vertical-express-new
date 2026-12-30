@@ -104,7 +104,7 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
           )}
         </MaybeLink>
         {hasDiscount && (
-          <span className="absolute left-3 top-3 z-10 rounded-full bg-brand px-2.5 py-0.5 font-sans text-[10px] font-extrabold tracking-wide text-ink shadow-card">
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-brand px-2.5 py-0.5 font-sans text-xs font-extrabold tracking-wide text-ink shadow-card">
             {discount}% OFF
           </span>
         )}
@@ -123,7 +123,7 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
           {product.brandLine}
         </p>
         <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-extrabold leading-snug">
@@ -139,9 +139,9 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-lg font-extrabold">{formatINR(price)}</span>
             {hasDiscount && (
-              <s className="text-sm font-semibold text-neutral-400">{formatINR(compareAt)}</s>
+              <s className="text-sm font-semibold text-neutral-500">{formatINR(compareAt)}</s>
             )}
-            <span className="text-[11px] font-semibold text-neutral-400">{product.unit}</span>
+            <span className="text-xs font-semibold text-neutral-500">{product.unit}</span>
           </div>
         )}
 

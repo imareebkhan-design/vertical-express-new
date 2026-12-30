@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 
 interface BottomSheetLayoutProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export function BottomSheetLayout({
   children,
   dialogOnDesktop = false,
 }: BottomSheetLayoutProps) {
+  const dialog = useDialogFocus<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
@@ -29,10 +31,9 @@ export function BottomSheetLayout({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-      }}
-      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200${dialogOnDesktop ? " md:items-center md:p-6" : ""}`}
+      ref={dialog}
+      tabIndex={-1}
+      className={`outline-none fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs animate-in fade-in duration-200${dialogOnDesktop ? " md:items-center md:p-6" : ""}`}
     >
       {/* Backdrop tap to dismiss */}
       <div className="absolute inset-0" onClick={onClose} />

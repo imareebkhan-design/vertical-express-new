@@ -22,6 +22,7 @@ import { triggerHaptic } from "@/lib/native/haptics";
 import { checkBiometrics } from "@/lib/native/biometrics";
 import { BottomSheetLayout } from "../bottom-sheet-layout";
 import { cn } from "@/lib/utils";
+import { CONTACT } from "@/lib/data";
 
 interface MobileAccountViewProps {
   ordersCount: number;
@@ -137,7 +138,7 @@ export function MobileAccountView({
     <div className="flex flex-col min-h-screen bg-surface pb-28 overflow-x-hidden">
       {/* Offline Status Bar */}
       {isOffline && (
-        <div className="bg-danger text-white text-[10px] font-extrabold py-2 px-4 flex items-center justify-center gap-1.5 animate-pulse sticky top-0 z-50">
+        <div className="bg-danger text-white text-xs font-extrabold py-2 px-4 flex items-center justify-center gap-1.5 animate-pulse sticky top-0 z-50">
           <WifiOff className="size-3.5" />
           <span>You are currently offline. Checking network connectivity...</span>
         </div>
@@ -152,7 +153,7 @@ export function MobileAccountView({
             aria-label="Refresh account"
             onClick={handlePullToRefresh}
             className={cn(
-              "flex size-8 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
+              "flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
               refreshing ? "animate-spin text-brand-deep" : ""
             )}
           >
@@ -185,7 +186,7 @@ export function MobileAccountView({
             <h2 className="text-sm font-extrabold text-ink leading-none">
               {fullName ?? phone ?? email ?? "Your account"}
             </h2>
-            <p className="text-[11px] text-ink/40 font-semibold mt-1.5 truncate">
+            <p className="text-xs text-ink/70 font-semibold mt-1.5 truncate">
               {fullName
                 ? [phone, email].filter(Boolean).join(" · ") || "Signed in"
                 : phone && email ? email : phone ? "Signed in by phone" : email ? "Signed in by email" : "Signed in"}
@@ -240,7 +241,7 @@ export function MobileAccountView({
         {sites.length > 0 && (
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
                 Your sites
               </h3>
               <button
@@ -248,7 +249,7 @@ export function MobileAccountView({
                   triggerHaptic("light");
                   router.push("/account/addresses");
                 }}
-                className="text-[10px] font-bold text-ink/50"
+                className="text-xs font-bold text-ink/70"
               >
                 Manage
               </button>
@@ -267,17 +268,17 @@ export function MobileAccountView({
                     <MapPin className="size-3.5 shrink-0 text-ink/40" />
                     <p className="truncate text-xs font-extrabold text-ink">{a.name}</p>
                     {a.isDefault && (
-                      <span className="rounded-full bg-chip px-2 py-0.5 text-[9px] font-bold text-ink">
+                      <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-bold text-ink">
                         Default
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 truncate text-[10px] font-semibold text-ink/50">
+                  <p className="mt-1 truncate text-xs font-semibold text-ink/70">
                     {[a.line1, a.city, a.pincode].filter(Boolean).join(" · ")}
                   </p>
                   {/* The line that decides whether a truck can reach the gate. */}
                   {a.accessNote && (
-                    <p className="mt-1 text-[10px] font-bold leading-[14px] text-ink/70">
+                    <p className="mt-1 text-xs font-bold leading-[14px] text-ink/70">
                       {a.accessNote}
                     </p>
                   )}
@@ -289,7 +290,7 @@ export function MobileAccountView({
 
         {/* Activity block */}
         <div className="rounded-2xl border border-mist/15 bg-white shadow-2xs divide-y divide-mist/10 overflow-hidden">
-          <h3 className="p-4 text-[10px] font-extrabold uppercase tracking-wider text-ink/35 leading-none bg-surface/30">
+          <h3 className="p-4 text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none bg-surface/30">
             My Activity
           </h3>
           <Link
@@ -303,7 +304,7 @@ export function MobileAccountView({
               </div>
               <div>
                 <p className="text-xs font-bold text-ink">Profile &amp; GST</p>
-                <p className="text-[9px] text-ink/50 font-semibold mt-0.5">Name, buyer type and business details</p>
+                <p className="text-xs text-ink/70 font-semibold mt-0.5">Name, buyer type and business details</p>
               </div>
             </div>
             <ChevronRight className="size-4 text-ink/30" />
@@ -320,7 +321,7 @@ export function MobileAccountView({
               </div>
               <div>
                 <p className="text-xs font-bold text-ink">My Wishlist</p>
-                <p className="text-[9px] text-ink/50 font-semibold mt-0.5">
+                <p className="text-xs text-ink/70 font-semibold mt-0.5">
                   {wishlistCount} saved item{wishlistCount !== 1 ? "s" : ""}
                 </p>
               </div>
@@ -347,7 +348,7 @@ export function MobileAccountView({
               </div>
               <div>
                 <p className="text-xs font-bold text-ink">Wallet</p>
-                <p className="text-[9px] text-ink/50 font-semibold mt-0.5">
+                <p className="text-xs text-ink/70 font-semibold mt-0.5">
                   Balance and transaction history
                 </p>
               </div>
@@ -366,7 +367,7 @@ export function MobileAccountView({
               </div>
               <div>
                 <p className="text-xs font-bold text-ink">My Orders</p>
-                <p className="text-[9px] text-ink/50 font-semibold mt-0.5">
+                <p className="text-xs text-ink/70 font-semibold mt-0.5">
                   {ordersCount} order{ordersCount !== 1 ? "s" : ""}
                 </p>
               </div>
@@ -404,7 +405,7 @@ export function MobileAccountView({
 
         {/* Account settings block */}
         <div className="rounded-2xl border border-mist/15 bg-white shadow-2xs divide-y divide-mist/10 overflow-hidden">
-          <h3 className="p-4 text-[10px] font-extrabold uppercase tracking-wider text-ink/35 leading-none bg-surface/30">
+          <h3 className="p-4 text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none bg-surface/30">
             App Settings
           </h3>
 
@@ -417,7 +418,7 @@ export function MobileAccountView({
                 </div>
                 <div>
                   <p className="text-xs font-bold text-ink">Biometric App Lock</p>
-                  <p className="text-[9px] text-ink/50 font-semibold mt-0.5">Secure launch lock screen</p>
+                  <p className="text-xs text-ink/70 font-semibold mt-0.5">Secure launch lock screen</p>
                 </div>
               </div>
               <button
@@ -451,7 +452,7 @@ export function MobileAccountView({
               </div>
               <div>
                 <p className="text-xs font-bold text-ink">Help & Support</p>
-                <p className="text-[9px] text-ink/50 font-semibold mt-0.5">Contact customer support team</p>
+                <p className="text-xs text-ink/70 font-semibold mt-0.5">Contact customer support team</p>
               </div>
             </div>
             <ChevronRight className="size-4 text-ink/30" />
@@ -473,7 +474,7 @@ export function MobileAccountView({
             explains what is deleted and kept before anything happens. */}
         <Link
           href="/delete-account"
-          className="block w-full py-3 text-center text-[11px] font-bold text-ink/55 underline-offset-2 hover:underline"
+          className="block w-full py-3 text-center text-xs font-bold text-ink/70 underline-offset-2 hover:underline"
         >
           Delete account
         </Link>
@@ -491,10 +492,17 @@ export function MobileAccountView({
           </p>
           <div className="rounded-xl border border-mist/20 p-4 bg-white space-y-3">
             <div>
-              <span className="text-[9px] font-extrabold uppercase text-ink/40">Support Email</span>
-              <p className="text-xs font-extrabold text-ink mt-0.5">info@verticalexpress.in</p>
+              <span className="text-[11px] font-extrabold uppercase text-ink/70">Support Email</span>
+              <a href={`mailto:${CONTACT.email}`} className="flex min-h-11 items-center text-sm font-extrabold text-ink underline underline-offset-2">{CONTACT.email}</a>
             </div>
           </div>
+          <nav aria-label="Help pages" className="divide-y divide-line rounded-xl border border-mist/20 bg-white px-4">
+            {[["/faq", "Common questions"], ["/shipping", "Delivery"], ["/refunds", "Returns & refunds"], ["/contact", "Contact"]].map(([href, label]) => (
+              <Link key={href} href={href} className="flex min-h-12 items-center justify-between text-sm font-bold text-ink">
+                {label} <ChevronRight className="size-4 text-ink-500" aria-hidden />
+              </Link>
+            ))}
+          </nav>
         </div>
       </BottomSheetLayout>
     </div>
@@ -520,7 +528,7 @@ function StatCard({
     >
       <Icon className="mx-auto size-5 text-brand-deep" strokeWidth={1.8} />
       <p className="mt-1.5 text-sm font-extrabold text-ink leading-none">{value}</p>
-      <p className="text-[9px] font-extrabold uppercase tracking-wider text-ink/35 mt-1 leading-none">
+      <p className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mt-1 leading-none">
         {label}
       </p>
     </button>

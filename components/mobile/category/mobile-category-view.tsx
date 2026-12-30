@@ -207,7 +207,7 @@ export function MobileCategoryView({
               goBack();
             }}
             aria-label="Back"
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <ArrowLeft className="size-4.5" />
           </button>
@@ -217,7 +217,7 @@ export function MobileCategoryView({
 
       {/* Sticky Filter / Toolbar Bar */}
       <div className="sticky top-[53px] z-20 flex items-center justify-between border-b border-mist/10 bg-white/95 px-4 py-2.5 shadow-xs">
-        <span className="text-[10px] font-extrabold text-ink/50 uppercase tracking-wide">
+        <span className="text-[11px] font-extrabold text-ink/70 uppercase tracking-wide">
           {initialResult.total} {initialResult.total === 1 ? "product" : "products"}
         </span>
         <button
@@ -295,7 +295,7 @@ export function MobileCategoryView({
           <div className="flex flex-col items-center justify-center p-12 text-center">
             <AlertCircle className="size-10 text-ink/20 mb-3" />
             <h2 className="text-sm font-extrabold text-ink">No Products Found</h2>
-            <p className="mt-1 text-xs text-ink/40 max-w-xs mx-auto leading-relaxed">
+            <p className="mt-1 text-xs text-ink/70 max-w-xs mx-auto leading-relaxed">
               No items in {category.name} match your filters.
             </p>
             <button type="button" onClick={resetFilters} className="mt-4 h-11 rounded-full bg-ink px-5 text-[13px] font-bold text-white">
@@ -320,7 +320,7 @@ export function MobileCategoryView({
         <div className="space-y-5 pb-6">
           {/* Sorting */}
           <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Sort By
             </h4>
             <div className="grid grid-cols-2 gap-2">
@@ -349,7 +349,7 @@ export function MobileCategoryView({
 
           {/* Availability */}
           {hasPrices && <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Availability
             </h4>
             <button
@@ -370,7 +370,7 @@ export function MobileCategoryView({
           {/* Brands */}
           {initialResult.facets.brands.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
                 Brands
               </h4>
               <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
@@ -395,7 +395,7 @@ export function MobileCategoryView({
 
           {/* Price Range */}
           {(hasPrices || minPrice || maxPrice) && <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Price Range (₹)
             </h4>
             <div className="flex items-center gap-3">
@@ -406,7 +406,7 @@ export function MobileCategoryView({
                 onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ""))}
                 className="flex-1 rounded-xl border border-mist/20 bg-surface p-2.5 text-xs font-bold text-ink outline-none focus:border-brand-deep text-center"
               />
-              <span className="text-xs text-ink/40 font-bold">to</span>
+              <span className="text-xs text-ink/70 font-bold">to</span>
               <input
                 type="tel"
                 placeholder="Max"

@@ -49,7 +49,7 @@ export function Logo({
         draggable={false}
       />
       {isAdmin && (
-        <span className="ml-2 rounded bg-brand px-1.5 py-0.5 text-[9px] font-extrabold uppercase italic tracking-wider text-brand-deep">
+        <span className="ml-2 rounded bg-brand px-1.5 py-0.5 text-[11px] font-extrabold uppercase italic tracking-wider text-brand-deep">
           Admin
         </span>
       )}

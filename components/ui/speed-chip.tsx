@@ -65,7 +65,7 @@ export function SpeedChip({
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full font-bold whitespace-nowrap",
-        size === "sm" ? "h-[22px] px-2 text-[10.5px]" : "h-7 px-3 text-xs",
+        size === "sm" ? "h-[22px] px-2 text-xs" : "h-7 px-3 text-xs",
         styles[speed],
         className
       )}

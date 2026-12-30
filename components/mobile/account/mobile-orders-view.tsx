@@ -52,7 +52,7 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages, filte
               triggerHaptic("light");
               router.back();
             }}
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <ArrowLeft className="size-4.5" />
           </button>
@@ -61,7 +61,7 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages, filte
         <button
           onClick={handleRefresh}
           className={cn(
-            "flex size-8 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
+            "flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
             refreshing ? "animate-spin text-brand-deep" : ""
           )}
           aria-label="Refresh orders"
@@ -94,7 +94,7 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages, filte
           <div className="rounded-2xl border border-mist/15 bg-white p-12 text-center shadow-2xs flex flex-col items-center justify-center min-h-[40vh]">
             <Package className="size-12 text-ink/15 mb-3" strokeWidth={1.2} />
             <h3 className="text-sm font-extrabold text-ink">{filter === "all" ? "No orders yet" : `No ${ORDER_FILTERS[filter].label.toLowerCase()} orders`}</h3>
-            <p className="text-[11px] text-ink/40 font-semibold mt-1 max-w-xs mx-auto leading-relaxed">
+            <p className="text-xs text-ink/70 font-semibold mt-1 max-w-xs mx-auto leading-relaxed">
               {filter === "all" ? "Your orders and their status will be here." : "Your other orders are under All."}
             </p>
             <Link
@@ -133,13 +133,13 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages, filte
                       </span>
                     ))}
                     {order.items.length > 4 && (
-                      <div className="size-11 rounded-lg border-2 border-white bg-mist/20 flex items-center justify-center text-[10px] font-extrabold text-ink/65 z-10">
+                      <div className="size-11 rounded-lg border-2 border-white bg-mist/20 flex items-center justify-center text-xs font-extrabold text-ink/65 z-10">
                         +{order.items.length - 4}
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-mist/10 pt-3 text-[10px] font-semibold text-ink/45">
+                  <div className="flex items-center justify-between border-t border-mist/10 pt-3 text-xs font-semibold text-ink/70">
                     <div className="flex items-center gap-1">
                       <Calendar className="size-3.5" />
                       <span>

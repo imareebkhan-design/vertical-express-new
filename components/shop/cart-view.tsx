@@ -196,7 +196,7 @@ export function CartView() {
           <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4 text-lg font-extrabold text-ink">
             <span>
               Subtotal
-              <span className="ml-2 text-[11px] font-semibold text-ink-500">Includes GST</span>
+              <span className="ml-2 text-xs font-semibold text-ink-500">Includes GST</span>
             </span>
             <span className="tabular-nums" aria-live="polite">{saving ? "Updating…" : formatPaise(subtotalPaise)}</span>
           </div>

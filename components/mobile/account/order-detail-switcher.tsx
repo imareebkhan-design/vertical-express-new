@@ -90,12 +90,12 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
                   <li key={step} className="flex flex-1 flex-col items-center text-center">
                     <div className="flex w-full items-center">
                       {i > 0 && <span className={`h-0.5 flex-1 ${currentIdx >= i ? "bg-brand" : "bg-neutral-200"}`} />}
-                      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${done ? "bg-brand text-ink" : "bg-neutral-100 text-neutral-400"}`}>
+                      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${done ? "bg-brand text-ink" : "bg-neutral-100 text-neutral-500"}`}>
                         {i + 1}
                       </span>
                       {i < TIMELINE.length - 1 && <span className={`h-0.5 flex-1 ${currentIdx > i ? "bg-brand" : "bg-neutral-200"}`} />}
                     </div>
-                    <span className={`mt-2 text-[11px] font-bold ${done ? "text-ink" : "text-neutral-400"}`}>
+                    <span className={`mt-2 text-xs font-bold ${done ? "text-ink" : "text-neutral-500"}`}>
                       {TIMELINE_LABEL[step]}
                     </span>
                   </li>

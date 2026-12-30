@@ -52,7 +52,7 @@ export function CatalogRow({ item }: { item: CatalogItem }) {
       </Link>
 
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-ink-500">
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-500">
           {item.brandName}
         </p>
         <h3 className="mt-1 line-clamp-2 text-[13px] font-bold leading-snug sm:text-sm">
@@ -73,17 +73,17 @@ export function CatalogRow({ item }: { item: CatalogItem }) {
             {formatPaise(sellable.pricePaise)}
           </span>
           {sellable.compareAtPaise && sellable.compareAtPaise > sellable.pricePaise && (
-            <s className="text-xs font-semibold tabular-nums text-ink-300">
+            <s className="text-xs font-semibold tabular-nums text-ink-500">
               {formatPaise(sellable.compareAtPaise)}
             </s>
           )}
           {off && (
-            <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-extrabold">
+            <span className="rounded-full bg-amber-soft px-2 py-0.5 text-xs font-extrabold">
               {off}% off
             </span>
           )}
           {!item.inStock && (
-            <span className="rounded-full bg-chip px-2 py-0.5 text-[10px] font-bold text-ink-500">
+            <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-bold text-ink-500">
               Out of stock
             </span>
           )}

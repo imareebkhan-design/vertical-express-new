@@ -99,12 +99,12 @@ export function PdpActions({ product }: { product: ProductDetail }) {
           {formatPaise(unitPaise)}
         </span>
         {hasDiscount && (
-          <s className="text-lg font-semibold tabular-nums text-ink-300">
+          <s className="text-lg font-semibold tabular-nums text-ink-500">
             {formatPaise(variant.compareAtPaise!)}
           </s>
         )}
         {off !== null && (
-          <span className="inline-flex h-[19px] items-center rounded-full bg-amber-soft px-[7px] text-[10px] font-extrabold text-ink">
+          <span className="inline-flex h-[19px] items-center rounded-full bg-amber-soft px-[7px] text-xs font-extrabold text-ink">
             {off}% off
           </span>
         )}

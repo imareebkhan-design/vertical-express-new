@@ -158,7 +158,7 @@ export function MobileHomeView({
                 32px and the negative margin keeps the row where it was. */}
             <Link
               href="/categories"
-              className="-mx-2 -my-[9px] inline-flex min-h-8 items-center px-2 text-[11px] font-bold leading-[14px] text-ink no-underline"
+              className="-mx-2 -my-[9px] inline-flex min-h-8 items-center px-2 text-xs font-bold leading-[14px] text-ink no-underline"
             >
               See all
             </Link>
@@ -170,7 +170,7 @@ export function MobileHomeView({
                 <Link
                   href={`/categories#${group.key}`}
                   aria-label={`View all ${group.title}`}
-                  className="-mx-2 -my-[9px] inline-flex min-h-8 flex-none items-center px-2 text-[11px] font-bold text-ink-500 no-underline"
+                  className="-mx-2 -my-[9px] inline-flex min-h-8 flex-none items-center px-2 text-xs font-bold text-ink-500 no-underline"
                 >
                   View all
                 </Link>
@@ -178,7 +178,7 @@ export function MobileHomeView({
               <ul className="mt-2.5 grid grid-cols-4 gap-x-2 gap-y-3">
                 {group.categories.map((entry) => (
                   <li key={entry.slug}>
-                    <CategoryTile entry={entry} className="[&>span:last-child]:text-[11px] [&>span:last-child]:leading-[13px]" />
+                    <CategoryTile entry={entry} className="[&>span:last-child]:text-xs [&>span:last-child]:leading-[13px]" />
                   </li>
                 ))}
               </ul>

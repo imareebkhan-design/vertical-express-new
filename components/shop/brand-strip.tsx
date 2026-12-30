@@ -31,7 +31,7 @@ export function BrandStrip({
         </h2>
         <Link
           href={`/category/${slug}`}
-          className="text-[11px] font-bold text-ink no-underline"
+          className="text-xs font-bold text-ink no-underline"
         >
           All brands
         </Link>
