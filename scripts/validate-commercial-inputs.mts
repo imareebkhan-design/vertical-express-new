@@ -8,6 +8,7 @@
  * Reads two files and writes two: `problems.csv` (every problem, by sheet and line, for the owner) and
  * `plan.json` (the sellable rows exactly as typed, in paise). No database is opened and nothing is
  * imported — applying a plan is a separate, guarded step after the owner has seen it on staging.
+ * It cannot see the rates the shop charges now (Admin → Categories), so it does not compare the sheet with them.
  * Exit 0 when there are no problems, 1 otherwise.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

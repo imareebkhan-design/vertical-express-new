@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { categoryTax } from "@/lib/services/tax";
 
 /** Creates only new synthetic rows; never approves or changes seed/business data. */
 export async function createApprovedCatalogueFixture(options: {
@@ -15,7 +15,8 @@ export async function createApprovedCatalogueFixture(options: {
     .map((v, index) => ({ ...v, sku: `${slug}-${index}`, isDefault: index === 0 }));
   if (!variants.length) throw new Error("An approved fixture needs at least one variant");
   const category = await db.category.findUniqueOrThrow({ where: { slug: "general-hardware-tools" } });
-  const tax = CATEGORY_TAX_CONFIGS[category.slug];
+  const tax = categoryTax(category);
+  if (!tax) throw new Error("The seeded fixture category has no HSN/GST");
   const { product, brand, warehouse } = await db.$transaction(async tx => {
     const brand = await tx.brand.create({ data: { slug, name: slug } });
     const warehouse = await tx.warehouse.create({ data: { name: slug, city: "Srinagar", pincode: "190001" } });
@@ -73,7 +74,7 @@ export async function approveSyntheticProductForSale(productId: string, opts: { 
     where: { id: productId },
     include: { category: true, variants: { where: { isActive: true } }, images: { where: { isPrimary: true } } },
   });
-  const tax = CATEGORY_TAX_CONFIGS[p.category.slug];
+  const tax = categoryTax(p.category);
   // Untaxed: identity and photo only (visible, never checkout-ready) when the caller allows it.
   if (!tax && !opts.allowUntaxed) throw new Error(`Test product ${p.slug} is in ${p.category.slug}, which has no HSN/GST mapping; pick a taxed category`);
   const deliverySpeed = p.deliverySpeed ?? (p.category.isBulk ? "scheduled" : "express");

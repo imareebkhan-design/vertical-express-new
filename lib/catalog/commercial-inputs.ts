@@ -1,6 +1,5 @@
 import { parseMoney, parseQty, readRecords } from "@/lib/catalogue-csv";
 import { priceProblem } from "@/lib/services/admin/variant-pricing";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
 
 /**
  * Validates the owner's launch commercial-input sheets
@@ -66,7 +65,7 @@ export interface CommercialInputReport {
 export interface ValidateOptions {
   /** Active warehouse names; a blank cell means the first. */
   warehouses: string[];
-  /** Explicit checkout tax mappings already in code. */
+  /** What the shop charges now, by category slug (Admin → Categories). Omitted: the sheet is not compared with it. */
   existingTax?: Record<string, { hsn: string; ratePct: number }>;
 }
 
@@ -82,7 +81,7 @@ function columns(header: string[], wanted: Record<string, string>, sheet: SheetP
 
 export function validateCommercialInputs(productsCsv: string, categoryGstCsv: string, opts: ValidateOptions): CommercialInputReport {
   const problems: SheetProblem[] = [];
-  const existingTax = opts.existingTax ?? CATEGORY_TAX_CONFIGS;
+  const existingTax = opts.existingTax ?? {};
 
   /* ---- sheet 2: GST per category ---- */
   const gstRows = readRecords(categoryGstCsv);

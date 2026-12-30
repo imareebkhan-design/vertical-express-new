@@ -4,8 +4,9 @@ import { OpsScreen } from "@/components/admin/ops-screen";
 import { CategoriesManager, type CategoryGroupKey } from "@/components/admin/categories-manager";
 import { getAdminUser } from "@/lib/services/admin/authz";
 import { adminListCategories } from "@/lib/services/admin/categories";
+import { formatIstDate } from "@/lib/ist";
 import { publicProductWhere } from "@/lib/catalog-policy";
-import { adminSaveCategory } from "@/actions/categories";
+import { adminSaveCategory, adminSetCategoryTax } from "@/actions/categories";
 
 export const metadata: Metadata = {
   title: "Categories | Operations",
@@ -29,10 +30,11 @@ export default async function AdminCategories() {
   return (
     <OpsScreen
       title="Categories"
-      intro="How the shop is arranged. A new category can be browsed straight away; nothing in it can be sold until its HSN and GST rate are confirmed and set up."
+      intro="How the shop is arranged. A new category can be browsed straight away; nothing in it can be sold until its HSN and GST rate are set below."
     >
       <CategoriesManager
         save={adminSaveCategory}
+        setTax={adminSetCategoryTax}
         categories={rows.map((c) => ({
           slug: c.slug,
           name: c.name,
@@ -44,7 +46,8 @@ export default async function AdminCategories() {
           seoDescription: c.seoDescription,
           productCount: c.productCount,
           visibleCount: visibleBy.get(c.id) ?? 0,
-          hasTaxMapping: c.hasTaxMapping,
+          tax: c.tax,
+          taxConfirmed: c.taxConfirmed && { by: c.taxConfirmed.by, at: formatIstDate(c.taxConfirmed.at) },
         }))}
       />
     </OpsScreen>

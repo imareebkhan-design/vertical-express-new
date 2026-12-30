@@ -1,5 +1,6 @@
 import { productImageDeliveryUrl } from "@/lib/catalog/image-delivery";
 import "server-only";
+import { CATEGORY_TAX_SELECT, categoryTax, type CategoryTaxConfig } from "@/lib/services/tax";
 import { db } from "@/lib/db";
 import { SERVICEABLE_WHERE } from "@/lib/serviceable-where";
 import { isPurchasableStatus } from "@/lib/catalog-visibility";
@@ -42,6 +43,8 @@ export interface CartLine {
   /** The product, not the variant. Express eligibility is set per product. */
   productId: string;
   categorySlug: string;
+  /** The category's HSN and GST rate; null when none is confirmed (it cannot be ordered). */
+  tax?: CategoryTaxConfig | null;
   /** Heavy material — decides which shipment the line travels in. */
   categoryIsBulk: boolean;
   /** `Product.deliverySpeed`: overrides the category when set. Null = use the category. */
@@ -179,7 +182,7 @@ export async function getCartSummary(
             include: {
               brand: { select: { name: true } },
               images: { where: { isPrimary: true, ...approvedImageWhere() }, take: 1 },
-              category: { select: { slug: true, isBulk: true } },
+              category: { select: { slug: true, isBulk: true, ...CATEGORY_TAX_SELECT } },
             },
           },
         },
@@ -234,6 +237,7 @@ export async function getCartSummary(
       productSlug: v.product.slug,
       productId: v.product.id,
       categorySlug: v.product.category.slug,
+      tax: categoryTax(v.product.category),
       categoryIsBulk: v.product.category.isBulk,
       deliverySpeed: v.product.deliverySpeed,
       title: v.product.title,

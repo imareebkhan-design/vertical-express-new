@@ -2,7 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { SEED_CATEGORY_TAX } from "@/prisma/seed-category-tax";
 import { publicProductWhere } from "@/lib/catalog-policy";
 import { upsertQaFixture, archiveQaFixture } from "../qa-fixture";
 import { QA_FIXTURE_PRODUCT_SLUG, QA_FIXTURE_APPROVER, isQaFixtureSlug } from "@/lib/catalog/qa-fixture-ids";
@@ -20,7 +20,7 @@ const savedGateway = process.env.PAYMENT_GATEWAY;
 
 before(async () => {
   warehouseId = (await db.warehouse.create({ data: { name: `QA fixture test ${randomUUID().slice(0, 6)}`, city: "Srinagar", pincode: "190001" } })).id;
-  const cat = await db.category.findFirstOrThrow({ where: { isActive: true, slug: { in: Object.keys(CATEGORY_TAX_CONFIGS) } }, select: { slug: true } });
+  const cat = await db.category.findFirstOrThrow({ where: { isActive: true, slug: { in: Object.keys(SEED_CATEGORY_TAX) } }, select: { slug: true } });
   categorySlug = cat.slug;
 });
 

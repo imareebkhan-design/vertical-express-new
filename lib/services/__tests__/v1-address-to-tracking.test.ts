@@ -25,7 +25,7 @@ import {
   handleUpdateAddress,
 } from "@/lib/api/v1";
 import { handleOrderTracking } from "@/lib/api/tracking";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { SEED_CATEGORY_TAX } from "@/prisma/seed-category-tax";
 import { approveSyntheticProductForSale } from "../../../test-support/catalogue-fixtures";
 import { liveTestCityId } from "@/test-support/service-city";
 
@@ -70,7 +70,7 @@ before(async () => {
      a category with a confirmed HSN/GST mapping, then a full synthetic (test-only)
      identity, photo and commercial approval — never the untaxed shortcut. */
   const category = await db.category.findFirst({
-    where: { isBulk: false, slug: { in: Object.keys(CATEGORY_TAX_CONFIGS) } },
+    where: { isBulk: false, slug: { in: Object.keys(SEED_CATEGORY_TAX) } },
     select: { id: true },
   });
   const brand = await db.brand.findFirst({ select: { id: true } });

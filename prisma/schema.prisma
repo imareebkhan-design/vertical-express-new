@@ -123,6 +123,12 @@ model Category {
   isActive       Boolean        @default(true) @map("is_active")
   seoTitle       String?        @map("seo_title")
   seoDescription String?        @map("seo_description")
+  /// What checkout taxes this category's products as. Null: not confirmed, and
+  /// nothing in the category can be sold. Both or neither (database CHECK).
+  /// Written only by `setCategoryTax`, which also ends reviews made at the old rate.
+  hsnCode        String?        @map("hsn_code")
+  /// Basis points: 1800 is 18%.
+  gstRateBps     Int?           @map("gst_rate_bps")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
   products       Product[]
