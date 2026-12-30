@@ -3,11 +3,12 @@
 import React, { useState, useTransition, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Plus, Loader2 } from "lucide-react";
-import { saveAddress, removeAddress, makeDefaultAddress } from "@/actions/address";
+import { saveAddress, makeDefaultAddress } from "@/actions/address";
 import type { AddressFormValues } from "@/components/account/address-form";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { useDeliveryPincode } from "@/hooks/use-delivery-pincode";
 import { BottomSheetLayout } from "../bottom-sheet-layout";
+import { DeleteAddress } from "@/components/account/delete-address";
 import { cn } from "@/lib/utils";
 import { safeNextPath } from "@/lib/safe-next";
 import { AddressLocation } from "@/components/location/address-location";
@@ -159,15 +160,6 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
     });
   };
 
-  const handleAddressDelete = async (addrId: string) => {
-    triggerHaptic("medium");
-    const res = await removeAddress(addrId);
-    if (res.ok) {
-      setAddresses((prev) => prev.filter((a) => a.id !== addrId));
-      router.refresh();
-    }
-  };
-
   const handleMakeDefault = async (addrId: string) => {
     triggerHaptic("light");
     const res = await makeDefaultAddress(addrId);
@@ -247,12 +239,11 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
                       >
                         Edit
                       </button>
-                      <button
-                        onClick={() => handleAddressDelete(addr.id)}
-                        className="text-[10px] font-bold text-danger hover:underline"
-                      >
-                        Delete
-                      </button>
+                      <DeleteAddress
+                        id={addr.id}
+                        name={addr.name}
+                        onDeleted={() => { setAddresses((prev) => prev.filter((a) => a.id !== addr.id)); router.refresh(); }}
+                      />
                     </div>
                     {!addr.isDefault && (
                       <button

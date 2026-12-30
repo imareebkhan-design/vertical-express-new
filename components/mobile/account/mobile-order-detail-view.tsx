@@ -13,7 +13,9 @@ import {
   FileText,
   Loader2,
   XCircle,
+  RotateCcw,
   Share2,
+  Truck,
 } from "lucide-react";
 import { formatPaise } from "@/lib/money";
 import { triggerHaptic } from "@/lib/native/haptics";
@@ -23,10 +25,15 @@ import { OrderStatusBadge } from "@/components/account/order-status-badge";
 import type { OrderAddressSnapshot } from "@/lib/services/orders";
 import { cn } from "@/lib/utils";
 import { CONTACT } from "@/lib/data";
-import { customerCancelState, etaLine, orderTotals, paymentLabel } from "@/lib/order-display";
+import { canTrack, customerCancelState, etaLine, orderTotals, paymentLabel } from "@/lib/order-display";
 import { OrderExpressSelection, type DeliverySelectionShipment } from "@/components/orders/express-selection";
 import { DeliveryCodeCard, type DeliveryCodeShipment } from "@/components/orders/delivery-code-card";
 import { PaymentStatusNotice } from "@/components/shop/payment-status-notice";
+import { loadRazorpayScript, PAYMENT_WINDOW_UNAVAILABLE_MESSAGE } from "@/lib/razorpay-script";
+import { lineLabel } from "@/lib/variant-label";
+import { useReorder } from "@/hooks/use-reorder";
+import { useBackOr } from "@/hooks/use-back-or";
+import { OrderHelp } from "@/components/orders/order-help";
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
 
 interface MobileOrderDetailViewProps {
@@ -45,12 +52,14 @@ const TIMELINE_LABEL: Record<string, string> = {
 
 export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailViewProps) {
   const router = useRouter();
+  const goBack = useBackOr("/account/orders");
   const orderingOpen = useOrderingOpen();
   const [mounted, setMounted] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [paymentCheckRevision, setPaymentCheckRevision] = useState(0);
   const rzOpen = useRef(false); // one Razorpay window at a time
+  const { doReorder, reordering, reorderError } = useReorder(order.orderNo);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
 
   useEffect(() => {
@@ -67,25 +76,6 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
   const currentIdx = TIMELINE.indexOf(order.status as (typeof TIMELINE)[number]);
   const isPendingPayment = order.status === "pending_payment";
 
-  // Load Razorpay Script
-  const loadRazorpayScript = (): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((window as any).Razorpay) return resolve();
-      const existing = document.getElementById("razorpay-checkout-js");
-      if (existing) {
-        existing.addEventListener("load", () => resolve());
-        return;
-      }
-      const s = document.createElement("script");
-      s.id = "razorpay-checkout-js";
-      s.src = "https://checkout.razorpay.com/v1/checkout.js";
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error("Razorpay script load failed"));
-      document.body.appendChild(s);
-    });
-  };
-
   // Launch Razorpay Payment Window
   const openRazorpay = async (
     orderNo: string,
@@ -101,7 +91,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const Razorpay = (window as any).Razorpay;
       if (!Razorpay) {
-        setError("Payment checkout overlay failed to open.");
+        setError(PAYMENT_WINDOW_UNAVAILABLE_MESSAGE);
         return;
       }
 
@@ -144,7 +134,8 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
       rzOpen.current = true;
       rz.open();
     } catch {
-      setError("Payment checkout configuration failed.");
+      rzOpen.current = false;
+      setError(PAYMENT_WINDOW_UNAVAILABLE_MESSAGE);
     }
   };
 
@@ -206,19 +197,23 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
       <div className="native-header sticky top-0 z-30 flex items-center justify-between border-b border-mist/20 bg-surface/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,12px)+6px)] backdrop-blur-md shadow-xs">
         <div className="flex items-center gap-3">
           <button
+            type="button"
+            aria-label="Back to orders"
             onClick={() => {
               triggerHaptic("light");
-              router.back();
+              goBack();
             }}
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <ArrowLeft className="size-4.5" />
           </button>
           <h1 className="text-base font-extrabold text-ink leading-none">Order Details</h1>
         </div>
         <button
+          type="button"
+          aria-label="Share order"
           onClick={handleShare}
-          className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+          className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
         >
           <Share2 className="size-4.5 text-ink/40" />
         </button>
@@ -236,9 +231,9 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
             orderHref={`/account/orders/${order.orderNo}`}
           />
         )}
-        {error && (
-          <div className="rounded-2xl bg-danger/10 p-4 text-xs font-bold text-danger">
-            {error}
+        {(error ?? reorderError) && (
+          <div role="alert" className="rounded-2xl bg-danger/10 p-4 text-xs font-bold text-danger">
+            {error ?? reorderError}
           </div>
         )}
 
@@ -283,6 +278,11 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
                 );
               })}
             </ol>
+            {canTrack(order.status, shipments.length) && (
+              <Link href={`/account/orders/${order.orderNo}/tracking`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line text-sm font-bold text-ink">
+                <Truck className="size-4" aria-hidden /> Track delivery
+              </Link>
+            )}
             {eta && (
               <div className="bg-amber-soft text-ink rounded-xl p-3 text-xs font-bold text-center flex items-center justify-center gap-1.5">
                 <Clock className="size-4 shrink-0" />
@@ -323,7 +323,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
                   )}
                 </span>
                 <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
-                  <p className="line-clamp-1 text-xs font-bold text-ink leading-tight">{item.title}</p>
+                  <p className="line-clamp-2 text-xs font-bold text-ink leading-tight">{lineLabel(item)}</p>
                   <p className="text-[10px] font-semibold text-ink/45 mt-1 leading-none">
                     {formatPaise(item.unitPricePaise)} × {item.qty}
                   </p>
@@ -371,6 +371,18 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
 
         {/* Action Controls */}
         <div className="flex flex-col gap-2 pt-2">
+          {orderingOpen && (
+            <button
+              type="button"
+              onClick={() => { triggerHaptic("light"); doReorder(); }}
+              disabled={reordering}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink text-sm font-extrabold text-white disabled:opacity-60"
+            >
+              {reordering ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <RotateCcw className="size-4" aria-hidden />}
+              Reorder these items
+            </button>
+          )}
+          <OrderHelp orderNo={order.orderNo} status={order.status} />
           {/* View Invoice */}
           <Link
             href={`/account/orders/${order.orderNo}/invoice`}
@@ -412,7 +424,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
           {confirmingCancel && (
             <div className="rounded-2xl border border-danger/30 bg-danger/5 p-4 space-y-3">
               <p className="text-xs font-bold text-ink leading-relaxed">
-                Confirm order cancellation? Materials stock will be released instantly.
+                Cancel this order? This cannot be undone.
               </p>
               <div className="flex gap-2">
                 <button

@@ -9,6 +9,12 @@ import { lookupCaptureRecord, settleCapturedPayment } from "@/lib/services/check
 import { getPaymentProvider, PaymentConfigError, type CapturedLookup } from "@/lib/services/payments";
 import { captureException, triggerAlert } from "@/lib/observability";
 import { ORDERING_CLOSED, orderingOpen } from "@/lib/commerce-mode";
+import { catalogListingWhere } from "@/lib/catalog-policy";
+import { validateCommercialReadiness } from "@/lib/services/admin/commercial-readiness";
+import { ORDER_FILTERS, type OrderFilter } from "@/lib/order-filters";
+import { tierPrice } from "@/lib/tier-price";
+import { lineLabel } from "@/lib/variant-label";
+import type { ReorderResult } from "@/lib/reorder";
 import { recordSystemMovement, recordUnresolvedRestock } from "@/lib/services/inventory-movements";
 
 export type { CapturedLookup };
@@ -79,10 +85,12 @@ export async function getOrderByIdempotencyKey(userId: string, idempotencyKey: s
   });
 }
 
-export async function listOrders(userId: string, page = 1, perPage = 10) {
+export async function listOrders(userId: string, page = 1, perPage = 10, filter: OrderFilter = "all") {
+  const { statuses } = ORDER_FILTERS[filter];
+  const where: Prisma.OrderWhereInput = { userId, ...(statuses ? { status: { in: [...statuses] } } : {}) };
   const [orders, total] = await Promise.all([
     db.order.findMany({
-      where: { userId },
+      where,
       orderBy: { placedAt: "desc" },
       skip: (page - 1) * perPage,
       take: perPage,
@@ -94,7 +102,7 @@ export async function listOrders(userId: string, page = 1, perPage = 10) {
         shipments: { select: { sequence: true, speedClass: true, status: true }, orderBy: { sequence: "asc" } },
       },
     }),
-    db.order.count({ where: { userId } }),
+    db.order.count({ where }),
   ]);
   return { orders, total, page, perPage };
 }
@@ -333,8 +341,11 @@ export async function cancelOrder(
   });
 }
 
-/** Copy a past order's items back into the active cart. */
-export async function reorder(userId: string, orderNo: string) {
+/**
+ * Copy a past order's items back into the active cart, and say what did not
+ * come across: an item no longer sold used to be dropped without a word.
+ */
+export async function reorder(userId: string, orderNo: string): Promise<ReorderResult> {
   /* Fills a cart, like the cart's own add (lib/services/cart.ts): nothing new
      goes in one while COMMERCE_MODE=catalogue. */
   if (!orderingOpen()) throw new Error(ORDERING_CLOSED);
@@ -342,16 +353,27 @@ export async function reorder(userId: string, orderNo: string) {
   if (!order) throw new Error("NOT_FOUND");
 
   const cart = await db.cart.upsert({ where: { userId }, update: {}, create: { userId } });
+  const result: ReorderResult = { added: 0, skipped: [], repriced: [] };
   for (const item of order.items) {
-    // Skip variants that no longer exist / are inactive.
-    const variant = await db.productVariant.findFirst({ where: { id: item.variantId, isActive: true } });
-    if (!variant) continue;
-    await db.cartItem.upsert({
+    /* The same test as the cart's own add: what cannot be added there does not
+       come in through an old order either. */
+    const variant = await db.productVariant.findFirst({
+      where: { id: item.variantId, isActive: true, product: { status: "published", AND: [catalogListingWhere()] } },
+      select: { productId: true, pricePaise: true, bulkTiers: true },
+    });
+    if (!variant || (await validateCommercialReadiness(db, variant.productId)).length) {
+      result.skipped.push(lineLabel(item));
+      continue;
+    }
+    const line = await db.cartItem.upsert({
       where: { cartId_variantId: { cartId: cart.id, variantId: item.variantId } },
       update: { qty: { increment: item.qty } },
       create: { cartId: cart.id, variantId: item.variantId, qty: item.qty },
     });
+    result.added++;
+    if (tierPrice(variant.pricePaise, variant.bulkTiers, line.qty).unitPaise !== item.unitPricePaise) result.repriced.push(lineLabel(item));
   }
+  return result;
 }
 
 export type GatewayCheck = "settled" | "late" | "not_captured" | "authorized" | "unknown" | "unconfigured";

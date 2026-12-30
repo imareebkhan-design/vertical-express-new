@@ -12,6 +12,7 @@ import { OrderStatusBadge } from "@/components/account/order-status-badge";
 import { EmptyState } from "@/components/shop/empty-state";
 import { PageLoader } from "@/components/page-loader";
 import { formatPaise } from "@/lib/money";
+import { ORDER_FILTERS, ordersHref, type OrderFilter } from "@/lib/order-filters";
 import { itemCountLabel } from "@/lib/order-display";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -24,9 +25,10 @@ interface OrdersSwitcherProps {
   orders: any[];
   page: number;
   pages: number;
+  filter: OrderFilter;
 }
 
-export function OrdersSwitcher({ orders, page, pages }: OrdersSwitcherProps) {
+export function OrdersSwitcher({ orders, page, pages, filter }: OrdersSwitcherProps) {
   const { isNative } = useNativeShell();
   const { ready, isMobile } = useMobileSurface(isNative);
 
@@ -35,7 +37,7 @@ export function OrdersSwitcher({ orders, page, pages }: OrdersSwitcherProps) {
   }
 
   if (isMobile) {
-    return <MobileOrdersView initialOrders={orders} initialPage={page} totalPages={pages} />;
+    return <MobileOrdersView initialOrders={orders} initialPage={page} totalPages={pages} filter={filter} />;
   }
 
   return (
@@ -47,7 +49,21 @@ export function OrdersSwitcher({ orders, page, pages }: OrdersSwitcherProps) {
           <AccountNav active="/account/orders" />
 
           <div>
-            {orders.length === 0 ? (
+            <nav aria-label="Filter orders" className="mb-4 flex flex-wrap gap-2">
+              {(Object.keys(ORDER_FILTERS) as OrderFilter[]).map((f) => (
+                <Link
+                  key={f}
+                  href={ordersHref(f)}
+                  aria-current={f === filter ? "page" : undefined}
+                  className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${f === filter ? "bg-ink text-white" : "bg-chip text-ink-700 hover:text-ink"}`}
+                >
+                  {ORDER_FILTERS[f].label}
+                </Link>
+              ))}
+            </nav>
+            {orders.length === 0 && filter !== "all" ? (
+              <EmptyState title={`No ${ORDER_FILTERS[filter].label.toLowerCase()} orders`} caption="Your other orders are under All." actionLabel="All orders" actionHref="/account/orders" />
+            ) : orders.length === 0 ? (
               <EmptyState
                 title="No orders yet"
                 caption="When you place an order it'll show up here with its status."
@@ -95,7 +111,7 @@ export function OrdersSwitcher({ orders, page, pages }: OrdersSwitcherProps) {
                 {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
                   <Link
                     key={p}
-                    href={`/account/orders?page=${p}`}
+                    href={ordersHref(filter, p)}
                     aria-current={p === page ? "page" : undefined}
                     className={`grid size-10 place-items-center rounded-full text-sm font-extrabold ${
                       p === page ? "bg-brand-deep text-white" : "border border-neutral-200 hover:border-brand-deep"

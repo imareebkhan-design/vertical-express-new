@@ -15,7 +15,7 @@ export function Hero() {
   const { slugs } = useCategoryNav();
   return (
     <section className="pt-6">
-      <h1 className="sr-only">Building material, on site today — Vertical Express, Srinagar</h1>
+      <h1 className="sr-only">Building material, delivered to your site — Vertical Express, Srinagar</h1>
       <div className="mx-auto max-w-[1200px] px-6">
         <HeroBanners banners={withShownCategoryLinks(HERO_BANNERS, slugs)} />
       </div>

@@ -8,6 +8,7 @@ import { CheckCircle2, Clock, Wallet, Package, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatPaise } from "@/lib/money";
 import { triggerHaptic } from "@/lib/native/haptics";
+import { lineLabel } from "@/lib/variant-label";
 import type { OrderAddressSnapshot } from "@/lib/services/orders";
 import { etaShort, orderTotals, paymentLabel } from "@/lib/order-display";
 
@@ -46,7 +47,7 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
             <CheckCircle2 className="size-10" strokeWidth={2} />
           </motion.div>
           
-          <h2 className="text-lg font-extrabold text-ink leading-tight">Order confirmed!</h2>
+          <h2 className="text-lg font-extrabold text-ink leading-tight">Order placed</h2>
           <p className="mt-1 text-xs font-semibold text-ink/50 leading-none">
             Order <span className="font-extrabold text-ink">{order.orderNo}</span>
           </p>
@@ -90,7 +91,7 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
                   )}
                 </span>
                 <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
-                  <p className="line-clamp-1 text-xs font-bold text-ink leading-tight">{item.title}</p>
+                  <p className="line-clamp-2 text-xs font-bold text-ink leading-tight">{lineLabel(item)}</p>
                   <p className="text-[10px] font-semibold text-ink/45 mt-1 leading-none">
                     {formatPaise(item.unitPricePaise)} × {item.qty}
                   </p>
@@ -136,18 +137,18 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
         {/* CTAs */}
         <div className="flex flex-col gap-2 pt-4">
           <Link
-            href="/account/orders"
+            href={`/account/orders/${order.orderNo}`}
             onClick={() => triggerHaptic("light")}
             className="w-full rounded-xl bg-brand-deep py-3.5 text-xs font-extrabold text-white text-center shadow-md active:scale-[0.98]"
           >
-            View My Orders
+            View this order
           </Link>
           <Link
             href="/"
             onClick={() => triggerHaptic("light")}
             className="w-full rounded-xl border border-mist/30 py-3.5 text-xs font-extrabold text-ink text-center active:bg-mist/10"
           >
-            Continue Shopping
+            Continue shopping
           </Link>
         </div>
       </div>

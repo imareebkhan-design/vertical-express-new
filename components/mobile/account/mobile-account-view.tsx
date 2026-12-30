@@ -9,7 +9,6 @@ import {
   Package,
   MapPin,
   Wallet,
-  Bell,
   Fingerprint,
   LogOut,
   ChevronRight,
@@ -33,8 +32,6 @@ interface MobileAccountViewProps {
   phone: string | null;
   /** The name the customer gave us, if any — never invented. */
   fullName?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  recentOrders: any[];
   /** The customer's saved delivery addresses, shown as sites. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   sites: any[];
@@ -47,7 +44,6 @@ export function MobileAccountView({
   email,
   phone,
   fullName = null,
-  recentOrders,
   sites,
 }: MobileAccountViewProps) {
   const router = useRouter();
@@ -57,7 +53,6 @@ export function MobileAccountView({
   // Settings states
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
   const [biometricsEnabled, setBiometricsEnabled] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Network Offline checker
@@ -138,27 +133,6 @@ export function MobileAccountView({
     return <div className="min-h-screen bg-surface" />;
   }
 
-  // Derive mock notifications from orders list
-  const mockNotifications = recentOrders.map((o) => {
-    let title = `Order #${o.orderNo} Update`;
-    let body = `Your order status is now ${o.status}.`;
-    if (o.status === "confirmed") {
-      title = `Order #${o.orderNo} confirmed`;
-      body = `Your order is confirmed.`;
-    } else if (o.status === "delivered") {
-      title = `Order #${o.orderNo} delivered`;
-      /* Not "credit has been added": cashback depends on a rule the order may
-         not meet, and the wallet screen is where that is stated truthfully. */
-      body = `Your order was delivered.`;
-    }
-    return {
-      id: o.id,
-      title,
-      body,
-      time: new Date(o.placedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
-    };
-  });
-
   return (
     <div className="flex flex-col min-h-screen bg-surface pb-28 overflow-x-hidden">
       {/* Offline Status Bar */}
@@ -174,19 +148,8 @@ export function MobileAccountView({
         <h1 className="text-base font-extrabold text-ink leading-none">My Profile</h1>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => {
-              triggerHaptic("light");
-              setIsNotificationsOpen(true);
-            }}
-            className="relative flex size-8 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
-            title="Notifications"
-          >
-            <Bell className="size-4" />
-            {mockNotifications.length > 0 && (
-              <span className="absolute right-1 top-1 size-2 rounded-full bg-danger" />
-            )}
-          </button>
-          <button
+            type="button"
+            aria-label="Refresh account"
             onClick={handlePullToRefresh}
             className={cn(
               "flex size-8 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
@@ -515,44 +478,6 @@ export function MobileAccountView({
           Delete account
         </Link>
       </div>
-
-      {/* Notifications Inbox overlay BottomSheet */}
-      <BottomSheetLayout
-        isOpen={isNotificationsOpen}
-        onClose={() => setIsNotificationsOpen(false)}
-        title="Notifications Inbox"
-      >
-        <div className="space-y-4 pb-8 max-h-[70vh] overflow-y-auto">
-          {mockNotifications.length === 0 ? (
-            <div className="py-12 text-center text-xs font-bold text-ink/45">
-              All caught up! No new notifications.
-            </div>
-          ) : (
-            <div className="space-y-3.5">
-              {mockNotifications.map((notif) => (
-                <div key={notif.id} className="rounded-xl border border-mist/20 p-3 bg-white flex gap-3">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-deep/10 text-brand-deep">
-                    <Package className="size-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-extrabold text-ink truncate leading-none">
-                        {notif.title}
-                      </h4>
-                      <span className="text-[8px] text-ink/35 font-semibold leading-none">
-                        {notif.time}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-ink/60 font-semibold mt-1.5 leading-relaxed">
-                      {notif.body}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </BottomSheetLayout>
 
       {/* Help & Support overlay BottomSheet */}
       <BottomSheetLayout

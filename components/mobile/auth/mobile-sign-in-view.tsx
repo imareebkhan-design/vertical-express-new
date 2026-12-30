@@ -11,6 +11,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
+import { GoogleMark } from "@/components/auth/google-mark";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { RECAPTCHA_HOLDER_ID, useFirebaseSignIn } from "@/hooks/use-firebase-sign-in";
 
@@ -41,13 +42,14 @@ function displayPhone(e164: string): string {
   return m ? `+91 ${m[1]} ${m[2]}` : e164;
 }
 
-export function MobileSignInView({ next }: { next: string }) {
+/** `google`: not in the native shell, because Google refuses to sign in inside an app's web view. */
+export function MobileSignInView({ next, google }: { next: string; google: boolean }) {
   const auth = useFirebaseSignIn(next);
-  return <MobileSignInContent auth={auth} />;
+  return <MobileSignInContent auth={auth} google={google} />;
 }
 
 /** Markup shared by the live hook and isolated authentication-flow tests. */
-export function MobileSignInContent({ auth }: { auth: ReturnType<typeof useFirebaseSignIn> }) {
+export function MobileSignInContent({ auth, google = false }: { auth: ReturnType<typeof useFirebaseSignIn>; google?: boolean }) {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -280,6 +282,17 @@ export function MobileSignInContent({ auth }: { auth: ReturnType<typeof useFireb
               </>
             )}
           </button>
+
+          {google && (
+            <button
+              type="button"
+              onClick={auth.withGoogle}
+              disabled={auth.busy}
+              className="mt-2.5 flex h-[50px] w-full items-center justify-center gap-2.5 rounded-full bg-chip text-[14px] font-bold text-ink disabled:opacity-50"
+            >
+              <GoogleMark /> Continue with Google
+            </button>
+          )}
         </div>
 
         <div className="mt-2 text-center"><Link href="/categories" className="ve-login-browse">Explore materials first →</Link></div>

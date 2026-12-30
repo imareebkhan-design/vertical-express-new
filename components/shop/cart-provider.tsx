@@ -53,6 +53,8 @@ interface CartContextValue {
   /** Why the last cart change did not happen as asked. Every failure used to be silent. */
   notice: CartNotice | null;
   dismissNotice: () => void;
+  /** Something that changed the cart from outside it (a reorder) and must be said there. */
+  announce: (message: string) => void;
   addItem: (variantId: string, qty: number, title?: string) => Promise<boolean>;
   /** `pincode`: the delivery site, when one is chosen (checkout), so stock is judged there. */
   updateItem: (itemId: string, qty: number, pincode?: string) => Promise<void>;
@@ -129,6 +131,7 @@ export function CartStateProvider({
   const [lastAddedTitle, setLastAddedTitle] = useState<string | null>(null);
   const [notice, setNotice] = useState<CartNotice | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
+  const announce = useCallback((message: string) => setNotice({ message }), []);
   /* Lines changed on screen whose last write has not been answered. */
   const [unsaved, setUnsaved] = useState<Map<string, number>>(new Map());
   const hold = useCallback((itemId: string, request: number) => {
@@ -416,6 +419,7 @@ export function CartStateProvider({
       saving: unsaved.size > 0,
       notice,
       dismissNotice,
+      announce,
       lastAddedTitle,
       addItem,
       updateItem,
@@ -424,7 +428,7 @@ export function CartStateProvider({
       wishlistIds,
       setWishlisted,
     }),
-    [summary, loaded, loadFailed, optimisticCount, pending, unsaved, notice, dismissNotice, lastAddedTitle, addItem, updateItem, removeItem, refresh, wishlistIds, setWishlisted]
+    [summary, loaded, loadFailed, optimisticCount, pending, unsaved, notice, dismissNotice, announce, lastAddedTitle, addItem, updateItem, removeItem, refresh, wishlistIds, setWishlisted]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

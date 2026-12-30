@@ -23,10 +23,11 @@ import { formatPaise } from "@/lib/money";
 import { CheckoutSummaryLines } from "@/components/shop/checkout/summary-lines";
 import { triggerHaptic } from "@/lib/native/haptics";
 import type { AddressFormValues } from "@/components/account/address-form";
-import { saveAddress, removeAddress } from "@/actions/address";
+import { saveAddress } from "@/actions/address";
 import { getCheckoutTotals, placeOrder, confirmRazorpayPayment, validateCoupon } from "@/actions/checkout";
 import { checkPaymentStatus } from "@/actions/orders";
 import { BottomSheetLayout } from "../bottom-sheet-layout";
+import { DeleteAddress } from "@/components/account/delete-address";
 import { cn } from "@/lib/utils";
 import { AddressLocation } from "@/components/location/address-location";
 import { pinnedFromAddress, pinnedFromPlace, placeFromPin, STATE_FROM_PINCODE_NOTE, withPinnedLocation, type PinnedLocation } from "@/lib/location/address-pin";
@@ -490,17 +491,6 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
     });
   };
 
-  const handleAddressDelete = async (addrId: string) => {
-    triggerHaptic("medium");
-    const res = await removeAddress(addrId);
-    if (res.ok) {
-      setAddresses((prev) => prev.filter((a) => a.id !== addrId));
-      if (selectedAddressId === addrId) {
-        setSelectedAddressId(null);
-      }
-    }
-  };
-
   if (loaded && summary.lines.length === 0 && !placing && !paymentCheck && !unconfirmed) {
     return (
       <div className="min-h-screen bg-surface p-4 pt-[calc(env(safe-area-inset-top,12px)+24px)]">
@@ -668,15 +658,14 @@ export function MobileCheckoutView({ initialAddresses, email }: MobileCheckoutVi
                         >
                           Edit
                         </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAddressDelete(addr.id);
+                        <DeleteAddress
+                          id={addr.id}
+                          name={addr.name}
+                          onDeleted={() => {
+                            setAddresses((prev) => prev.filter((a) => a.id !== addr.id));
+                            if (selectedAddressId === addr.id) setSelectedAddressId(null);
                           }}
-                          className="text-[10px] font-bold text-danger hover:underline"
-                        >
-                          Delete
-                        </button>
+                        />
                       </div>
                     </div>
                   </div>

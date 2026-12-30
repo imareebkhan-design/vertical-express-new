@@ -59,7 +59,6 @@ export function AccountSwitcher({
         email={email}
         phone={phone}
         fullName={profile.fullName}
-        recentOrders={orders}
       />
     );
   }

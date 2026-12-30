@@ -29,7 +29,7 @@ export function LoginSwitcher({ next }: { next: string }) {
 
   if (!ready) return <PageLoader />;
 
-  if (isMobile) return <MobileSignInView next={next} />;
+  if (isMobile) return <MobileSignInView next={next} google={!isNative} />;
 
   return (
     <main id="main-content" className="flex min-h-dvh flex-col bg-canvas lg:flex-row">

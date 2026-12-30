@@ -62,6 +62,7 @@ import {
 } from "@/lib/services/orders";
 import { classifyPlaceOrderError } from "@/lib/checkout-errors";
 import { attributeConfigFor } from "@/lib/catalog-attributes";
+import { orderFilterFrom } from "@/lib/order-filters";
 import { addressInputSchema, pincodeSchema } from "@/lib/validators";
 import { z } from "zod";
 
@@ -850,8 +851,10 @@ function orderDto(o: OrderWithDetails, opts: { detail: boolean }) {
 /** GET /api/v1/orders?page= */
 export async function handleListOrders(request: Request, deps: ApiDeps = {}): Promise<NextResponse> {
   return withApiUser(request, "ord-list", deps, async ({ userId }) => {
-    const page = Number(new URL(request.url).searchParams.get("page") ?? "1");
-    const res = await listOrders(userId, Number.isInteger(page) && page >= 1 ? page : 1, 20);
+    const params = new URL(request.url).searchParams;
+    const page = Number(params.get("page") ?? "1");
+    /* Additive: `status` = active | delivered | cancelled; anything else lists all. */
+    const res = await listOrders(userId, Number.isInteger(page) && page >= 1 ? page : 1, 20, orderFilterFrom(params.get("status")));
     return apiOk({
       total: res.total,
       page: res.page,
@@ -1050,14 +1053,16 @@ async function cancelledByThisRequestKind(userId: string, orderNo: string): Prom
  */
 export async function handleReorder(request: Request, orderNo: string, deps: ApiDeps = {}): Promise<NextResponse> {
   return withApiUser(request, "ord-reorder", deps, async ({ userId }) => {
+    let result;
     try {
-      await reorder(userId, orderNo);
+      result = await reorder(userId, orderNo);
     } catch (e) {
       if (e instanceof Error && e.message === "NOT_FOUND") return apiFail("NOT_FOUND", "Order not found");
       if (e instanceof Error && e.message === ORDERING_CLOSED) return apiFail("ORDERING_CLOSED", ORDERING_CLOSED_MESSAGE);
       captureException(e, { route: "reorder" });
       return apiFail("CONFLICT", "Could not add those items to your cart");
     }
-    return apiOk(withShipments(await getCartSummary(userId, null)));
+    /* Additive: names what was not added and what changed price. */
+    return apiOk({ ...withShipments(await getCartSummary(userId, null)), reorder: result });
   });
 }

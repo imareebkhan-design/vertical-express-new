@@ -14,9 +14,11 @@ import { OrderStatusBadge } from "@/components/account/order-status-badge";
 import { OrderActions } from "@/components/account/order-actions";
 import { PageLoader } from "@/components/page-loader";
 import { formatPaise } from "@/lib/money";
-import { customerCancelState, etaLine, orderTotals, paymentLabel } from "@/lib/order-display";
+import { lineLabel } from "@/lib/variant-label";
+import { OrderHelp } from "@/components/orders/order-help";
+import { canTrack, customerCancelState, etaLine, orderTotals, paymentLabel } from "@/lib/order-display";
 import type { OrderAddressSnapshot } from "@/lib/services/orders";
-import { ChevronRight, MapPin } from "lucide-react";
+import { ChevronRight, MapPin, Truck } from "lucide-react";
 import Link from "next/link";
 import { OrderExpressSelection, type DeliverySelectionShipment } from "@/components/orders/express-selection";
 import { DeliveryCodeCard, type DeliveryCodeShipment } from "@/components/orders/delivery-code-card";
@@ -100,6 +102,11 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
                 );
               })}
             </ol>
+            {canTrack(order.status, shipments.length) && (
+              <Link href={`/account/orders/${order.orderNo}/tracking`} className="mx-auto mt-4 flex min-h-11 w-fit items-center gap-2 rounded-full border border-line px-5 text-sm font-bold text-ink">
+                <Truck className="size-4" aria-hidden /> Track delivery
+              </Link>
+            )}
             {eta && <p className="mt-4 text-center text-sm font-bold text-success">{eta}</p>}
           </div>
         )}
@@ -133,7 +140,7 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-1 text-sm font-extrabold">{item.title}</p>
+                  <p className="line-clamp-2 text-sm font-extrabold">{lineLabel(item)}</p>
                   <p className="text-xs font-semibold text-neutral-500">{formatPaise(item.unitPricePaise)} × {item.qty}</p>
                 </div>
                 <span className="text-sm font-extrabold">{formatPaise(item.lineTotalPaise)}</span>
@@ -165,7 +172,8 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
           </p>
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6 space-y-4">
+          <OrderHelp orderNo={order.orderNo} status={order.status} />
           <OrderActions orderNo={order.orderNo} cancelState={cancelState} status={order.status} />
         </div>
       </main>

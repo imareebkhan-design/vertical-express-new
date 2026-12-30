@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "Vertical Express — Building material, on site today",
+    title: "Vertical Express — Building material, delivered to your site",
     description:
       "Construction materials for contractors and homeowners in Srinagar. Cement, ply, wires, paint and hardware, delivered to your site.",
     type: "website",
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vertical Express — Building material, on site today",
+    title: "Vertical Express — Building material, delivered to your site",
     description:
       "Construction materials for contractors and homeowners in Srinagar. Cement, ply, wires, paint and hardware, delivered to your site.",
   },
