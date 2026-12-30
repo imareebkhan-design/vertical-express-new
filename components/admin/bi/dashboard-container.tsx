@@ -605,7 +605,7 @@ export function DashboardContainer({ initialData }: { initialData: BiDashboardDa
                 subValue="including carts being filled right now — not abandonment"
                 color="amber"
               />
-              <KpiCard label="Coupon Usage Rate" value={initialData.customers.couponUsageCount} color="violet" />
+              <KpiCard label="Paid orders with a coupon" value={initialData.customers.couponUsageCount} color="violet" />
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

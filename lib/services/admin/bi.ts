@@ -595,7 +595,9 @@ export async function getBiData(filters: BiFilters): Promise<BiDashboardData> {
   // 11. Marketing performance
   const couponMap = new Map<string, { count: number; discount: number }>();
   let couponUsageCount = 0;
-  for (const o of filteredOrders) {
+  /* Paid orders only, like the money above: a coupon on a cancelled or unpaid
+     order discounted nothing, and its amount was counted as marketing spend. */
+  for (const o of paidOrders) {
     if (o.couponCode) {
       couponUsageCount++;
       const data = couponMap.get(o.couponCode) || { count: 0, discount: 0 };
