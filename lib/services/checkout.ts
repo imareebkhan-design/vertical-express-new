@@ -110,8 +110,10 @@ async function unavailableAt(pincode: string, cart: CartSummary): Promise<Unavai
       title: l.title,
       variantName: l.variantName,
       unitLabel: l.unitLabel,
-      requested: l.requestedQty ?? l.qty,
-      available: free.get(l.variantId) ?? 0,
+      /* Never more than the cart priced: stock refilled between that read and this
+         one cannot make unpriced units payable. A fresh cart prices them. */
+      requested: Math.max(l.requestedQty ?? l.qty, l.qty),
+      available: l.inStock ? Math.min(l.qty, free.get(l.variantId) ?? 0) : 0,
     }))
     .filter((l) => l.available < l.requested);
 }

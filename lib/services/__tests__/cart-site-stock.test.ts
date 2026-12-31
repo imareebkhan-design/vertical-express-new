@@ -142,3 +142,20 @@ test("a line out of stock everywhere adds nothing to the quote, its GST or its d
   assert.equal(quote.subtotalPaise + quote.taxPaise, goods - 100);
   assert.deepEqual(quote.unavailableLines, [w.two.product.title]);
 });
+
+test("stock restored between cart pricing and the quote requires a fresh full-price basket", async (t) => {
+  const w = await world(t);
+  const id = w.one.variant.id;
+  await w.put(id, 10);
+  for (const available of [0, 4]) {
+    await w.stock(w.a.id, id, available);
+    const snapshot = await getCartSummary(w.userId, null, { pincode: w.pinA });
+    await w.stock(w.a.id, id, 10);
+    const stale = await computeTotals(snapshot, w.pinA, null, null, w.userId);
+    assert.equal(stale.unavailableItems.length, 1, "an incomplete price cannot become payable after replenishment");
+    assert.equal(stale.unavailableItems[0].available, available);
+    const fresh = await computeTotals(await getCartSummary(w.userId, null, { pincode: w.pinA }), w.pinA, null, null, w.userId);
+    assert.deepEqual(fresh.unavailableItems, []);
+    assert.equal(fresh.subtotalPaise + fresh.taxPaise, 10 * w.one.variant.pricePaise);
+  }
+});
