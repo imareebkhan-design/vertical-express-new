@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { adminListServiceability } from "@/lib/services/admin/stock";
 import { listServiceAreas, listServiceabilityAudit } from "@/lib/services/admin/serviceability-write";
 import { ServiceAreas } from "@/components/admin/service-areas";
@@ -33,7 +34,12 @@ export default async function AdminServiceability() {
       </div>
 
       <section className="rounded-panel bg-white p-4 shadow-card">
-        <h2 className="mb-3 text-[15px] font-bold tracking-tight">Warehouses</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-[15px] font-bold tracking-tight">Warehouses</h2>
+          <Link href="/admin/warehouses" className="text-[12px] font-bold text-ink underline">
+            Add or change
+          </Link>
+        </div>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {warehouses.map((w) => (
             <li key={w.id} className="flex items-center gap-3 rounded-full bg-canvas px-3 py-2.5">
@@ -53,7 +59,10 @@ export default async function AdminServiceability() {
 
       <ServiceAreas
         cities={cities}
-        warehouses={warehouses.map((w) => ({ id: w.id, name: w.name }))}
+        /* Open ones first: the first is the form's default. A closed one stays listed for the excluded pincodes that still name it. */
+        warehouses={[...warehouses]
+          .sort((a, b) => Number(b.isActive) - Number(a.isActive))
+          .map((w) => ({ id: w.id, name: w.isActive ? w.name : `${w.name} (switched off)` }))}
         codGloballyOff={!parseFlag(settings[SETTING_KEYS.codEnabled])}
       />
 

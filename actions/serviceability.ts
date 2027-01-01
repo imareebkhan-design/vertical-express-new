@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { WarehouseClosedError } from "@/lib/services/admin/warehouses";
 import { getAdminUser } from "@/lib/services/admin/authz";
 import { parseRupeeInput } from "@/lib/money";
 import { parsePincodeCsv } from "@/lib/serviceability-csv";
@@ -63,19 +64,22 @@ export async function adminSavePincode(input: unknown): Promise<ActionResult<nul
   }
   const v = parsed.data;
 
-  await savePincode(
-    {
-      pincode: v.pincode,
-      cityId: v.cityId,
-      area: v.area === "" ? null : v.area,
-      warehouseId: v.warehouseId,
-      etaMinutes: v.etaMinutes === "" ? 0 : Number(v.etaMinutes),
-      deliveryFeePaise: v.deliveryFee === "" ? 0 : parseRupeeInput(v.deliveryFee)!,
-      codAllowed: v.codAllowed,
-      isActive: v.isActive,
-    },
-    admin.id
-  );
+  const edit = {
+    pincode: v.pincode,
+    cityId: v.cityId,
+    area: v.area === "" ? null : v.area,
+    warehouseId: v.warehouseId,
+    etaMinutes: v.etaMinutes === "" ? 0 : Number(v.etaMinutes),
+    deliveryFeePaise: v.deliveryFee === "" ? 0 : parseRupeeInput(v.deliveryFee)!,
+    codAllowed: v.codAllowed,
+    isActive: v.isActive,
+  };
+  try {
+    await savePincode(edit, admin.id);
+  } catch (e) {
+    if (e instanceof WarehouseClosedError) return fail("VALIDATION", e.message);
+    throw e;
+  }
 
   /* Serviceability reaches the storefront, not just this screen — a pincode
      going inactive has to stop being sellable immediately. */
