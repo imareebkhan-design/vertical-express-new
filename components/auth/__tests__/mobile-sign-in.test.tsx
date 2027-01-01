@@ -57,3 +57,11 @@ test("each successful resend restarts cooldown; a failed resend remains retryabl
   act(() => t.mock.timers.tick(30_000));
   assert.ok(screen.getByRole("button", { name: "Resend code" }));
 });
+
+test("Google sign-in is offered on the phone website and not inside the app shell", () => {
+  render(<MobileSignInContent auth={authState()} google />);
+  assert.ok(screen.getByRole("button", { name: "Continue with Google" }));
+  cleanup();
+  render(<MobileSignInContent auth={authState()} />);
+  assert.equal(screen.queryByRole("button", { name: "Continue with Google" }), null);
+});

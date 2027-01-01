@@ -1,3 +1,4 @@
+import { tierPrice } from "@/lib/tier-price";
 import { productImageDeliveryUrl } from "@/lib/catalog/image-delivery";
 import "server-only";
 import { CATEGORY_TAX_SELECT, categoryTax, type CategoryTaxConfig } from "@/lib/services/tax";
@@ -54,6 +55,7 @@ export interface CartLine {
   brandName: string;
   imageUrl: string | null;
   unitLabel: string;
+  /** What can be supplied now, and what the line is priced for. Less than `requestedQty` when stock is short. */
   qty: number;
   basePricePaise: number;
   unitPricePaise: number; // tier-adjusted
@@ -64,6 +66,12 @@ export interface CartLine {
   adjusted?: boolean;
   adjustmentReason?: "limited" | "out_of_stock";
   availableStock?: number;
+  /**
+   * The quantity the customer asked for, as stored. Reading a cart never changes
+   * it: a line short of stock is priced for what is available (`qty`) and says
+   * so, and only the customer turns the smaller number into their order.
+   */
+  requestedQty?: number;
 }
 
 export interface CartSummary {
@@ -102,8 +110,19 @@ async function emptySummary(): Promise<CartSummary> {
   return { ...EMPTY, ...freeDeliveryFor(0, await readFreeDeliveryThresholdPaise()) };
 }
 
-/** Resolve active warehouse scoped to user address pincode or fallback. */
-export async function resolveWarehouseId(userId: string | null): Promise<string> {
+/**
+ * Resolve active warehouse scoped to user address pincode or fallback.
+ * `pincode` is the delivery site when one has been chosen (checkout); the
+ * default address answers when it has not, or when that pincode is not served.
+ */
+export async function resolveWarehouseId(userId: string | null, pincode?: string | null): Promise<string> {
+  if (pincode) {
+    const served = await db.serviceablePincode.findFirst({
+      where: { pincode, ...SERVICEABLE_WHERE },
+      select: { warehouseId: true },
+    });
+    if (served?.warehouseId) return served.warehouseId;
+  }
   if (userId) {
     const addr = await db.address.findFirst({
       where: { userId, deletedAt: null },
@@ -128,22 +147,6 @@ export async function resolveWarehouseId(userId: string | null): Promise<string>
   return fallback.id;
 }
 
-/** Resolve unit price for a quantity against the bulk-tier ladder. */
-function tierPrice(
-  basePaise: number,
-  tiers: { minQty: number; pricePaise: number }[],
-  qty: number
-): { unitPaise: number; appliedMinQty: number | null; next: { minQty: number; pricePaise: number } | null } {
-  const sorted = [...tiers].sort((a, b) => a.minQty - b.minQty);
-  const applied = [...sorted].reverse().find((t) => qty >= t.minQty) ?? null;
-  const next = sorted.find((t) => qty < t.minQty) ?? null;
-  return {
-    unitPaise: applied?.pricePaise ?? basePaise,
-    appliedMinQty: applied?.minQty ?? null,
-    next,
-  };
-}
-
 /** Find (or create) the cart for a user or guest anon id. */
 export async function getOrCreateCart(userId: string | null, anonId: string | null) {
   if (userId) {
@@ -162,10 +165,20 @@ async function findCart(userId: string | null, anonId: string | null) {
   return null;
 }
 
-/** Full cart summary with live tier pricing, totals, and free-delivery meter. */
+/**
+ * Full cart summary with live tier pricing, totals, and free-delivery meter.
+ *
+ * Read only. It used to write the stock-limited quantity back to the cart, so
+ * opening the cart while an item was out turned "10 bags" into 1 for good, even
+ * after a restock and even when the site being delivered to had all ten.
+ *
+ * Checkout passes the delivery `pincode` so stock, prices and coupons are worked
+ * out for the site the order goes to, not for the default address.
+ */
 export async function getCartSummary(
   userId: string | null,
-  anonId: string | null
+  anonId: string | null,
+  delivery: { pincode?: string | null } = {}
 ): Promise<CartSummary> {
   const cart = await findCart(userId, anonId);
   if (!cart) return emptySummary();
@@ -190,7 +203,7 @@ export async function getCartSummary(
     },
   });
 
-  const warehouseId = await resolveWarehouseId(userId);
+  const warehouseId = await resolveWarehouseId(userId, delivery.pincode);
 
   const lines: CartLine[] = [];
   const readiness = new Map<string, boolean>();
@@ -212,14 +225,9 @@ export async function getCartSummary(
     let adjustmentReason: CartLine["adjustmentReason"] = undefined;
 
     if (available === 0) {
-      if (item.qty !== 1) {
-        await db.cartItem.update({ where: { id: item.id }, data: { qty: 1 } });
-        lineQty = 1;
-      }
       adjusted = true;
       adjustmentReason = "out_of_stock";
     } else if (item.qty > available) {
-      await db.cartItem.update({ where: { id: item.id }, data: { qty: available } });
       lineQty = available;
       adjusted = true;
       adjustmentReason = "limited";
@@ -255,6 +263,7 @@ export async function getCartSummary(
       adjusted,
       adjustmentReason,
       availableStock: available,
+      requestedQty: item.qty,
     });
   }
 
@@ -329,7 +338,9 @@ export async function updateItemQty(
   userId: string | null,
   anonId: string | null,
   itemId: string,
-  qty: number
+  qty: number,
+  /** The delivery site, when one is chosen: "order the 4 available" is judged where the 4 were offered. */
+  pincode?: string | null
 ): Promise<UpdateCartQtyResult> {
   const cart = await findCart(userId, anonId);
   if (!cart) return { summary: await emptySummary() };
@@ -344,7 +355,7 @@ export async function updateItemQty(
     return { summary: await getCartSummary(userId, anonId) };
   }
 
-  const warehouseId = await resolveWarehouseId(userId);
+  const warehouseId = await resolveWarehouseId(userId, pincode);
   const inv = await db.inventory.findUnique({
     where: { variantId_warehouseId: { variantId: item.variantId, warehouseId } },
   });
@@ -353,7 +364,9 @@ export async function updateItemQty(
   let adjustment: UpdateCartQtyResult["adjustment"] = undefined;
 
   if (available === 0) {
-    await db.cartItem.update({ where: { id: itemId }, data: { qty: 1 } });
+    /* Kept as asked. The line is not priced or ordered while it is out, and the
+       number is still theirs when it is back. */
+    await db.cartItem.update({ where: { id: itemId }, data: { qty } });
     adjustment = {
       status: "out_of_stock",
       available: 0,
@@ -366,7 +379,7 @@ export async function updateItemQty(
       status: "limited",
       available,
       requested: qty,
-      message: `Only ${available} items are available.`,
+      message: `Only ${available} available, so your cart has ${available}, not ${qty}.`,
     };
   } else {
     await db.cartItem.update({ where: { id: itemId }, data: { qty } });

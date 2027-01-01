@@ -57,7 +57,7 @@ const detail: ProductDetail = {
 const card: Product = { id: "v-50", title: "UltraTech OPC 53", brandLine: "UltraTech", price: 385, compareAt: null, unit: "per bag", inStock: true };
 const row: CatalogItem = {
   id: detail.id, slug: detail.slug, title: detail.title, brandName: "UltraTech", categorySlug: "cement", categoryIsBulk: true,
-  deliverySpeed: null, imageUrl: null, unitLabel: "per bag", purchasable: true, variantId: "v-50", pricePaise: 38500,
+  deliverySpeed: null, imageUrl: null, unitLabel: "per bag", purchasable: true, variantId: "v-50", variantName: "50 kg", variantCount: 1, pricePaise: 38500,
   compareAtPaise: null, hasBulkTiers: false, gradeLabel: null, attributes: {}, ratingAvg: 0, ratingCount: 0, inStock: true,
 };
 
@@ -95,7 +95,7 @@ test("listing card: Add becomes an Enquire link to the product page in catalogue
   RTL.cleanup();
 
   inMode(true, <ProductCard product={card} href="/product/ultratech-opc-53" />);
-  RTL.screen.getByRole("button", { name: "Add" });
+  RTL.screen.getByRole("button", { name: "Add UltraTech OPC 53 to cart" });
   assert.equal(RTL.screen.queryAllByRole("link", { name: "Enquire" }).length, 0);
 });
 
@@ -106,7 +106,7 @@ test("dense row: the add button becomes an Enquire link in catalogue mode only",
   RTL.cleanup();
 
   inMode(true, <CatalogRow item={row} />);
-  RTL.screen.getByRole("button", { name: "Add UltraTech OPC 53 to cart" });
+  RTL.screen.getByRole("button", { name: "Add UltraTech OPC 53, 50 kg to cart" });
 });
 
 test("without the provider a component behaves as before catalogue mode existed", () => {

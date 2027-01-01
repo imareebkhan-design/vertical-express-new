@@ -50,3 +50,6 @@ export type PurchasableCatalogItem = CatalogItem & { purchasable: true; variantI
 export function isPurchasableItem(item: CatalogItem): item is PurchasableCatalogItem {
   return item.purchasable && item.variantId !== null && item.pricePaise !== null;
 }
+
+/** On a card whose product comes in more than one size, colour or pack. */
+export const CHOOSE_OPTIONS_LABEL = "Choose option";

@@ -3,18 +3,21 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SlidersHorizontal, X } from "lucide-react";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import type { CatalogFacets } from "@/lib/services/catalog";
 import { FilterSidebar } from "@/components/shop/filter-sidebar";
 
 /** Mobile bottom-sheet wrapper around the shared FilterSidebar. */
 export function FilterSheet({ facets, activeCount }: { facets: CatalogFacets; activeCount: number }) {
   const [open, setOpen] = useState(false);
+  const dialog = useDialogFocus<HTMLDivElement>(open, () => setOpen(false));
 
   return (
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-sm font-bold transition-colors hover:border-ink lg:hidden"
+        aria-haspopup="dialog"
+        className="flex min-h-11 items-center gap-2 rounded-full border border-neutral-200 px-4 text-sm font-bold transition-colors hover:border-ink lg:hidden"
       >
         <SlidersHorizontal className="size-4" aria-hidden />
         Filters
@@ -37,6 +40,9 @@ export function FilterSheet({ facets, activeCount }: { facets: CatalogFacets; ac
               aria-label="Close filters"
             />
             <motion.div
+              ref={dialog}
+              tabIndex={-1}
+              aria-modal="true"
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
@@ -49,7 +55,7 @@ export function FilterSheet({ facets, activeCount }: { facets: CatalogFacets; ac
                 <h2 className="text-lg font-extrabold">Filters</h2>
                 <button
                   onClick={() => setOpen(false)}
-                  className="grid size-9 cursor-pointer place-items-center rounded-full hover:bg-surface"
+                  className="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-surface"
                   aria-label="Close"
                 >
                   <X className="size-5" />

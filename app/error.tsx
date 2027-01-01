@@ -22,7 +22,7 @@ export default function Error({
         An unexpected error occurred. You can try again or return home.
       </p>
       {error?.digest && (
-        <p className="font-mono text-xs text-neutral-400">Error ID: {error.digest}</p>
+        <p className="font-mono text-xs text-neutral-500">Error ID: {error.digest}</p>
       )}
       <div className="flex gap-3">
         <button

@@ -2,14 +2,12 @@
 
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
 import { AccountNav } from "@/components/account/account-nav";
 import { OrderStatusBadge } from "@/components/account/order-status-badge";
-import { PageLoader } from "@/components/page-loader";
 import { formatPaise } from "@/lib/money";
 import { itemCountLabel } from "@/lib/order-display";
 import { Package, MapPin, Heart, ArrowRight, Pencil, UserRound } from "lucide-react";
@@ -42,12 +40,7 @@ export function AccountSwitcher({
   phone,
   profile,
 }: AccountSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return (
@@ -59,7 +52,6 @@ export function AccountSwitcher({
         email={email}
         phone={phone}
         fullName={profile.fullName}
-        recentOrders={orders}
       />
     );
   }

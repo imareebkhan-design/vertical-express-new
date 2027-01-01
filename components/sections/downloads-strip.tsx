@@ -74,7 +74,7 @@ export function DownloadsStrip() {
                 </div>
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-7 shrink-0 cursor-not-allowed items-center rounded-full bg-chip-soft px-2.5 text-[11px] font-semibold text-ink-500 opacity-60"
+                  className="inline-flex h-7 shrink-0 cursor-not-allowed items-center rounded-full bg-chip-soft px-2.5 text-xs font-semibold text-ink-500 opacity-60"
                 >
                   Not published
                 </span>
@@ -92,7 +92,7 @@ export function DownloadsStrip() {
                 </div>
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-7 shrink-0 cursor-not-allowed items-center rounded-full bg-chip-soft px-2.5 text-[11px] font-semibold text-ink-500 opacity-60"
+                  className="inline-flex h-7 shrink-0 cursor-not-allowed items-center rounded-full bg-chip-soft px-2.5 text-xs font-semibold text-ink-500 opacity-60"
                 >
                   Not published
                 </span>
@@ -110,7 +110,7 @@ export function DownloadsStrip() {
                 </div>
                 <span
                   aria-disabled="true"
-                  className="inline-flex h-7 shrink-0 cursor-not-allowed items-center rounded-full bg-chip-soft px-2.5 text-[11px] font-semibold text-ink-500 opacity-60"
+                  className="inline-flex h-7 shrink-0 cursor-not-allowed items-center rounded-full bg-chip-soft px-2.5 text-xs font-semibold text-ink-500 opacity-60"
                 >
                   Not published
                 </span>

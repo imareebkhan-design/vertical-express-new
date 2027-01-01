@@ -15,13 +15,22 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const selectedBrands = searchParams.getAll("brand");
+  /* Phone links join brands with a comma; both forms are the same filter. */
+  const selectedBrands = searchParams.getAll("brand").flatMap((b) => b.split(",")).filter(Boolean);
   const [minR, setMinR] = useState(
     searchParams.get("minPrice") ?? String(paiseToRupees(facets.priceRange.minPaise))
   );
   const [maxR, setMaxR] = useState(
     searchParams.get("maxPrice") ?? String(paiseToRupees(facets.priceRange.maxPaise))
   );
+
+  const inStockOnly = searchParams.get("stock") === "in";
+  const toggleStock = () => {
+    const params = new URLSearchParams(searchParams);
+    if (inStockOnly) params.delete("stock");
+    else params.set("stock", "in");
+    push(params);
+  };
 
   const push = (params: URLSearchParams) => {
     params.delete("page");
@@ -30,7 +39,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
 
   const toggleBrand = (slug: string) => {
     const params = new URLSearchParams(searchParams);
-    const current = params.getAll("brand");
+    const current = selectedBrands;
     params.delete("brand");
     const next = current.includes(slug) ? current.filter((b) => b !== slug) : [...current, slug];
     next.forEach((b) => params.append("brand", b));
@@ -62,6 +71,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
   const hasActiveFilters =
     selectedBrands.length > 0 ||
     Object.keys(selectedAttrs).length > 0 ||
+    inStockOnly ||
     searchParams.has("minPrice") ||
     searchParams.has("maxPrice");
 
@@ -71,6 +81,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
     attrKeys.forEach((k) => params.delete(k));
     params.delete("minPrice");
     params.delete("maxPrice");
+    params.delete("stock");
     setMinR(String(paiseToRupees(facets.priceRange.minPaise)));
     setMaxR(String(paiseToRupees(facets.priceRange.maxPaise)));
     push(params);
@@ -90,9 +101,17 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
         )}
       </div>
 
+      {/* A stock filter means nothing on a shelf with nothing for sale. */}
+      {(facets.priceRange.maxPaise > 0 || inStockOnly) && (
+        <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm font-bold text-neutral-700">
+          <input type="checkbox" checked={inStockOnly} onChange={toggleStock} className="size-4 cursor-pointer accent-brand" />
+          In stock only
+        </label>
+      )}
+
       {facets.brands.length > 0 && (
         <div>
-          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-400">Brand</h3>
+          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-500">Brand</h3>
           <ul className="space-y-2">
             {facets.brands.map((b) => (
               <li key={b.slug}>
@@ -104,7 +123,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
                     className="size-4 cursor-pointer accent-brand"
                   />
                   <span className="flex-1">{b.name}</span>
-                  <span className="text-xs font-semibold text-neutral-400">{b.count}</span>
+                  <span className="text-xs font-semibold text-neutral-500">{b.count}</span>
                 </label>
               </li>
             ))}
@@ -116,7 +135,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
           lib/catalog-attributes.ts configures for this category. */}
       {facets.attributes.map((group) => (
         <div key={group.label}>
-          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-400">
+          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-500">
             {group.label}
           </h3>
           <ul className="space-y-2">
@@ -130,7 +149,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
                     className="size-4 cursor-pointer accent-brand"
                   />
                   <span className="flex-1">{value}</span>
-                  <span className="text-xs font-semibold text-neutral-400">{count}</span>
+                  <span className="text-xs font-semibold text-neutral-500">{count}</span>
                 </label>
               </li>
             ))}
@@ -142,7 +161,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
           0–0 price filter would filter nothing and read as a ₹0 price. */}
       {(facets.priceRange.maxPaise > 0 || searchParams.has("minPrice") || searchParams.has("maxPrice")) && (
       <div>
-        <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-400">Price (₹)</h3>
+        <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-neutral-500">Price (₹)</h3>
         <div className="flex items-center gap-2">
           <input
             inputMode="numeric"
@@ -151,7 +170,7 @@ export function FilterSidebar({ facets }: { facets: CatalogFacets }) {
             aria-label="Minimum price"
             className="h-10 w-full rounded-field border border-neutral-200 px-2 text-sm font-bold focus:border-ink focus:outline-none"
           />
-          <span className="text-neutral-400">–</span>
+          <span className="text-neutral-500">–</span>
           <input
             inputMode="numeric"
             value={maxR}

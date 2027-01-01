@@ -27,7 +27,7 @@ export function DeliveryCodeCard({ orderNo, shipments }: { orderNo: string; ship
     <section aria-label="Delivery code" className="rounded-2xl border border-brand/40 bg-brand/10 p-4 text-ink">
       {onTheRoad.map((s) => (
         <div key={s.sequence} className="mb-3 last:mb-0">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-ink/60">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
             Delivery code{several ? ` · shipment ${s.sequence}` : ""}
           </p>
           <p className="mt-1 font-mono text-2xl font-extrabold tracking-[0.3em]" aria-label={`Delivery code ${s.deliveryCode.split("").join(" ")}`}>

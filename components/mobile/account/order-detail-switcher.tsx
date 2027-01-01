@@ -5,18 +5,19 @@ import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import { isLatePaid, LATE_PAYMENT_MESSAGE } from "@/lib/payment-window";
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
 import { OrderStatusBadge } from "@/components/account/order-status-badge";
 import { OrderActions } from "@/components/account/order-actions";
-import { PageLoader } from "@/components/page-loader";
 import { formatPaise } from "@/lib/money";
-import { customerCancelState, etaLine, orderTotals, paymentLabel } from "@/lib/order-display";
+import { IST_ZONE } from "@/lib/ist";
+import { lineLabel } from "@/lib/variant-label";
+import { OrderHelp } from "@/components/orders/order-help";
+import { canTrack, customerCancelState, etaLine, orderTotals, paymentLabel } from "@/lib/order-display";
 import type { OrderAddressSnapshot } from "@/lib/services/orders";
-import { ChevronRight, MapPin } from "lucide-react";
+import { ChevronRight, MapPin, Truck } from "lucide-react";
 import Link from "next/link";
 import { OrderExpressSelection, type DeliverySelectionShipment } from "@/components/orders/express-selection";
 import { DeliveryCodeCard, type DeliveryCodeShipment } from "@/components/orders/delivery-code-card";
@@ -39,12 +40,7 @@ interface OrderDetailSwitcherProps {
 }
 
 export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return <MobileOrderDetailView order={order} shipments={shipments} />;
@@ -72,7 +68,7 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight">{order.orderNo}</h1>
             <p className="mt-1 text-sm font-semibold text-neutral-500">
-              Placed {new Date(order.placedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+              Placed {new Date(order.placedAt).toLocaleDateString("en-IN", { timeZone: IST_ZONE, day: "numeric", month: "long", year: "numeric" })}
             </p>
           </div>
           <OrderStatusBadge status={order.status} />
@@ -88,18 +84,23 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
                   <li key={step} className="flex flex-1 flex-col items-center text-center">
                     <div className="flex w-full items-center">
                       {i > 0 && <span className={`h-0.5 flex-1 ${currentIdx >= i ? "bg-brand" : "bg-neutral-200"}`} />}
-                      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${done ? "bg-brand text-ink" : "bg-neutral-100 text-neutral-400"}`}>
+                      <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold ${done ? "bg-brand text-ink" : "bg-neutral-100 text-neutral-500"}`}>
                         {i + 1}
                       </span>
                       {i < TIMELINE.length - 1 && <span className={`h-0.5 flex-1 ${currentIdx > i ? "bg-brand" : "bg-neutral-200"}`} />}
                     </div>
-                    <span className={`mt-2 text-[11px] font-bold ${done ? "text-ink" : "text-neutral-400"}`}>
+                    <span className={`mt-2 text-xs font-bold ${done ? "text-ink" : "text-neutral-500"}`}>
                       {TIMELINE_LABEL[step]}
                     </span>
                   </li>
                 );
               })}
             </ol>
+            {canTrack(order.status, shipments.length) && (
+              <Link href={`/account/orders/${order.orderNo}/tracking`} className="mx-auto mt-4 flex min-h-11 w-fit items-center gap-2 rounded-full border border-line px-5 text-sm font-bold text-ink">
+                <Truck className="size-4" aria-hidden /> Track delivery
+              </Link>
+            )}
             {eta && <p className="mt-4 text-center text-sm font-bold text-success">{eta}</p>}
           </div>
         )}
@@ -133,7 +134,7 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-1 text-sm font-extrabold">{item.title}</p>
+                  <p className="line-clamp-2 text-sm font-extrabold">{lineLabel(item)}</p>
                   <p className="text-xs font-semibold text-neutral-500">{formatPaise(item.unitPricePaise)} × {item.qty}</p>
                 </div>
                 <span className="text-sm font-extrabold">{formatPaise(item.lineTotalPaise)}</span>
@@ -165,7 +166,8 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
           </p>
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6 space-y-4">
+          <OrderHelp orderNo={order.orderNo} status={order.status} />
           <OrderActions orderNo={order.orderNo} cancelState={cancelState} status={order.status} />
         </div>
       </main>

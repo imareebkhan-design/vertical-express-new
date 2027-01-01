@@ -38,7 +38,7 @@ export function BiometricToggle() {
         </div>
         <div>
           <p className="text-sm font-bold text-ink">Biometric App Lock</p>
-          <p className="text-xs text-ink/60">Require Face ID / Fingerprint on launch</p>
+          <p className="text-xs text-ink/70">Require Face ID / Fingerprint on launch</p>
         </div>
       </div>
 

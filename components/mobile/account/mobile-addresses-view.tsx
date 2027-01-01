@@ -3,11 +3,12 @@
 import React, { useState, useTransition, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Plus, Loader2 } from "lucide-react";
-import { saveAddress, removeAddress, makeDefaultAddress } from "@/actions/address";
+import { saveAddress, makeDefaultAddress } from "@/actions/address";
 import type { AddressFormValues } from "@/components/account/address-form";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { useDeliveryPincode } from "@/hooks/use-delivery-pincode";
 import { BottomSheetLayout } from "../bottom-sheet-layout";
+import { DeleteAddress } from "@/components/account/delete-address";
 import { cn } from "@/lib/utils";
 import { safeNextPath } from "@/lib/safe-next";
 import { AddressLocation } from "@/components/location/address-location";
@@ -159,15 +160,6 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
     });
   };
 
-  const handleAddressDelete = async (addrId: string) => {
-    triggerHaptic("medium");
-    const res = await removeAddress(addrId);
-    if (res.ok) {
-      setAddresses((prev) => prev.filter((a) => a.id !== addrId));
-      router.refresh();
-    }
-  };
-
   const handleMakeDefault = async (addrId: string) => {
     triggerHaptic("light");
     const res = await makeDefaultAddress(addrId);
@@ -191,7 +183,7 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
             router.back();
           }}
           aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+          className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
         >
           <ArrowLeft className="size-4.5" />
         </button>
@@ -200,19 +192,19 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
 
       <div className="p-4 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40">
+          <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
             Saved Addresses
           </h3>
           <button
             onClick={openAddAddressSheet}
-            className="flex items-center gap-1 text-[10px] font-extrabold text-brand-deep hover:underline"
+            className="flex items-center gap-1 text-xs font-extrabold text-brand-deep hover:underline"
           >
             <Plus className="size-3" /> Add Address
           </button>
         </div>
 
         {addresses.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-mist/30 p-12 text-center text-xs font-bold text-ink/45 bg-white">
+          <div className="rounded-2xl border border-dashed border-mist/30 p-12 text-center text-xs font-bold text-ink/70 bg-white">
             No saved addresses found. Add a delivery address to begin.
           </div>
         ) : (
@@ -228,12 +220,12 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
                       {addr.label} · {addr.name}
                     </span>
                     {addr.isDefault && (
-                      <span className="rounded-md bg-mist/20 px-1 py-0.5 text-[8px] font-extrabold uppercase text-ink/50 leading-none">
+                      <span className="rounded-md bg-mist/20 px-1 py-0.5 text-[11px] font-extrabold uppercase text-ink/70 leading-none">
                         Default
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] font-semibold text-ink/60 mt-1 leading-snug">
+                  <p className="text-xs font-semibold text-ink/70 mt-1 leading-snug">
                     {addr.line1}
                     {addr.line2 ? `, ${addr.line2}` : ""}, {addr.city}, {addr.state} — {addr.pincode}
                     <br />
@@ -243,21 +235,20 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
                     <div className="flex gap-3">
                       <button
                         onClick={() => openEditAddressSheet(addr)}
-                        className="text-[10px] font-bold text-brand-deep hover:underline"
+                        className="text-xs font-bold text-brand-deep hover:underline"
                       >
                         Edit
                       </button>
-                      <button
-                        onClick={() => handleAddressDelete(addr.id)}
-                        className="text-[10px] font-bold text-danger hover:underline"
-                      >
-                        Delete
-                      </button>
+                      <DeleteAddress
+                        id={addr.id}
+                        name={addr.name}
+                        onDeleted={() => { setAddresses((prev) => prev.filter((a) => a.id !== addr.id)); router.refresh(); }}
+                      />
                     </div>
                     {!addr.isDefault && (
                       <button
                         onClick={() => handleMakeDefault(addr.id)}
-                        className="text-[10px] font-bold text-ink/50 hover:text-ink active:scale-95 transition-transform"
+                        className="text-xs font-bold text-ink/70 hover:text-ink active:scale-95 transition-transform"
                       >
                         Set as Default
                       </button>
@@ -294,7 +285,7 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
           ) : (
             <div className="space-y-2">
               <AddressLocation value={pinned} onChange={choosePin} />
-              <button type="button" onClick={() => setManual(true)} className="text-[11px] font-bold text-ink/50 underline underline-offset-2">
+              <button type="button" onClick={() => setManual(true)} className="text-xs font-bold text-ink/70 underline underline-offset-2">
                 Can&apos;t find it? Enter the address without the map
               </button>
             </div>
@@ -302,7 +293,7 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
 
           {/* Address Label */}
           <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Address Label
             </h4>
             <div className="flex gap-2">
@@ -329,60 +320,64 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
           {/* Contact Details */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-name" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Name
               </label>
               <input
+                id="address-name"
                 type="text"
                 required
                 value={addressForm.name}
                 onChange={(e) => setAddressForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Contractor Name"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-phone" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Phone
               </label>
               <input
+                id="address-phone"
                 type="tel"
                 required
                 value={addressForm.phone}
                 onChange={(e) => setAddressForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "") }))}
                 placeholder="10-digit phone"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
           </div>
 
           {/* Address Line 1 */}
           <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+            <label htmlFor="address-house-flat-floor" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
               House / flat / floor
             </label>
             <input
+              id="address-house-flat-floor"
               type="text"
               required
               value={addressForm.line1}
               onChange={(e) => setAddressForm((f) => ({ ...f, line1: e.target.value }))}
               placeholder="e.g. House 12, first floor"
-              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
             />
           </div>
 
           {/* Street / area — from the map pin unless typed by hand */}
           {manual ? (
           <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+            <label htmlFor="address-address-line-2" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
               Address Line 2
             </label>
             <input
+              id="address-address-line-2"
               type="text"
               value={addressForm.line2 ?? ""}
               onChange={(e) => setAddressForm((f) => ({ ...f, line2: e.target.value }))}
               placeholder="Area, Colony, Street"
-              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
             />
           </div>
           ) : null}
@@ -390,73 +385,76 @@ export function MobileAddressesView({ initialAddresses }: MobileAddressesViewPro
           {/* City and state: pre-filled from the pin when it has them, always the customer's to correct — never assumed. */}
           <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="address-city" className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">City</label>
+                  <label htmlFor="address-city" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">City</label>
                   <input
                     id="address-city"
                     type="text"
                     required
                     value={addressForm.city}
                     onChange={(e) => setAddressForm((f) => ({ ...f, city: e.target.value }))}
-                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
                   />
                 </div>
                 <div>
-                  <label htmlFor="address-state" className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">State</label>
+                  <label htmlFor="address-state" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">State</label>
                   <input
                     id="address-state"
                     type="text"
                     required
                     value={addressForm.state}
                     onChange={(e) => setAddressForm((f) => ({ ...f, state: e.target.value }))}
-                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                    className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
                   />
                 </div>
           </div>
-          <p className="text-[10px] font-semibold text-ink/50">{STATE_FROM_PINCODE_NOTE}</p>
+          <p className="text-xs font-semibold text-ink/70">{STATE_FROM_PINCODE_NOTE}</p>
 
           {/* Landmark, delivery instructions, and the pincode when typed by hand */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-landmark" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Landmark
               </label>
               <input
+                id="address-landmark"
                 type="text"
                 value={addressForm.landmark ?? ""}
                 onChange={(e) => setAddressForm((f) => ({ ...f, landmark: e.target.value }))}
                 placeholder="e.g. Near Mosque"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
             {manual ? (
             <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+              <label htmlFor="address-pincode" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
                 Pincode
               </label>
               <input
+                id="address-pincode"
                 type="tel"
                 maxLength={6}
                 required
                 value={addressForm.pincode}
                 onChange={(e) => setAddressForm((f) => ({ ...f, pincode: e.target.value.replace(/\D/g, "") }))}
                 placeholder="6-digit pin"
-                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+                className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
               />
             </div>
             ) : null}
           </div>
 
           <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 block mb-1">
+            <label htmlFor="address-delivery-instructions-optional" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 block mb-1">
               Delivery instructions (optional)
             </label>
             <input
+              id="address-delivery-instructions-optional"
               type="text"
               maxLength={240}
               value={addressForm.accessNote ?? ""}
               onChange={(e) => setAddressForm((f) => ({ ...f, accessNote: e.target.value }))}
               placeholder="e.g. Truck can reach the rear gate"
-              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-xs font-semibold text-ink outline-none focus:border-brand-deep"
+              className="w-full rounded-xl border border-mist/20 bg-surface p-3 text-base font-semibold text-ink outline-none focus:border-brand-deep"
             />
           </div>
 

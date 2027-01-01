@@ -2,7 +2,6 @@
 
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 import type { AddressFormValues } from "@/components/account/address-form";
 
 // Web Components
@@ -11,7 +10,6 @@ import { Footer } from "@/components/sections/footer";
 import { CheckoutView } from "@/components/shop/checkout-view";
 import { getCheckoutTotals, placeOrder, confirmRazorpayPayment, validateCoupon } from "@/actions/checkout";
 import { checkPaymentStatus } from "@/actions/orders";
-import { PageLoader } from "@/components/page-loader";
 
 // Mobile Components
 import { MobileCheckoutView } from "@/components/mobile/checkout/mobile-checkout-view";
@@ -24,12 +22,7 @@ interface CheckoutSwitcherProps {
 }
 
 export function CheckoutSwitcher({ addresses, email }: CheckoutSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return <MobileCheckoutView initialAddresses={addresses} email={email} />;

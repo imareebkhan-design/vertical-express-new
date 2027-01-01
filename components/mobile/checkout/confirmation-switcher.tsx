@@ -4,16 +4,15 @@ import { cn } from "@/lib/utils";
 import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
-import { PageLoader } from "@/components/page-loader";
 import { CheckCircle2, Clock, MapPin, Package, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import { etaShort, orderTotals, paymentLabel } from "@/lib/order-display";
+import { lineLabel } from "@/lib/variant-label";
 import type { OrderAddressSnapshot } from "@/lib/services/orders";
 import Link from "next/link";
 
@@ -27,12 +26,7 @@ interface ConfirmationSwitcherProps {
 }
 
 export function ConfirmationSwitcher({ order, shipments }: ConfirmationSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return <MobileConfirmationView order={order} shipments={shipments} />;
@@ -86,7 +80,7 @@ export function ConfirmationSwitcher({ order, shipments }: ConfirmationSwitcherP
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-1 text-sm font-extrabold text-ink">{item.title}</p>
+                    <p className="line-clamp-2 text-sm font-extrabold text-ink">{lineLabel(item)}</p>
                     <p className="text-xs font-semibold text-ink-500">
                       {formatPaise(item.unitPricePaise)} × {item.qty}
                     </p>
@@ -124,8 +118,8 @@ export function ConfirmationSwitcher({ order, shipments }: ConfirmationSwitcherP
           </div>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/account/orders" className="flex-1 no-underline">
-              <Button size="lg" className="w-full h-12 rounded-full font-bold">View my orders</Button>
+            <Link href={`/account/orders/${order.orderNo}`} className="flex-1 no-underline">
+              <Button size="lg" className="w-full h-12 rounded-full font-bold">View this order</Button>
             </Link>
             <Link href="/categories" className="flex-1 no-underline">
               <Button size="lg" variant="outline" className="w-full h-12 rounded-full font-bold">Continue shopping</Button>

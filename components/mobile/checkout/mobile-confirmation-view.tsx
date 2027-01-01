@@ -8,6 +8,7 @@ import { CheckCircle2, Clock, Wallet, Package, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatPaise } from "@/lib/money";
 import { triggerHaptic } from "@/lib/native/haptics";
+import { lineLabel } from "@/lib/variant-label";
 import type { OrderAddressSnapshot } from "@/lib/services/orders";
 import { etaShort, orderTotals, paymentLabel } from "@/lib/order-display";
 
@@ -46,11 +47,11 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
             <CheckCircle2 className="size-10" strokeWidth={2} />
           </motion.div>
           
-          <h2 className="text-lg font-extrabold text-ink leading-tight">Order confirmed!</h2>
-          <p className="mt-1 text-xs font-semibold text-ink/50 leading-none">
+          <h2 className="text-lg font-extrabold text-ink leading-tight">Order placed</h2>
+          <p className="mt-1 text-xs font-semibold text-ink/70 leading-none">
             Order <span className="font-extrabold text-ink">{order.orderNo}</span>
           </p>
-          <span className="inline-block mt-3 rounded-full bg-brand-deep/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide text-brand-deep leading-none">
+          <span className="inline-block mt-3 rounded-full bg-brand-deep/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-brand-deep leading-none">
             {paymentLabel(payment)}
           </span>
         </div>
@@ -67,7 +68,7 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
           ].map(({ icon: Icon, label, value }) => (
             <div key={label} className="rounded-2xl border border-mist/15 bg-white p-3 shadow-2xs">
               <Icon className="mx-auto size-4.5 text-brand-deep" strokeWidth={1.8} />
-              <p className="mt-1 text-[8px] font-extrabold uppercase tracking-wider text-ink/35">{label}</p>
+              <p className="mt-1 text-[11px] font-extrabold uppercase tracking-wider text-ink/70">{label}</p>
               <p className="text-xs font-extrabold text-ink mt-0.5">{value}</p>
             </div>
           ))}
@@ -75,7 +76,7 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
 
         {/* Order Details list */}
         <div className="rounded-2xl border border-mist/15 bg-white p-4 shadow-2xs space-y-4">
-          <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
+          <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
             Order details
           </h3>
 
@@ -90,8 +91,8 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
                   )}
                 </span>
                 <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
-                  <p className="line-clamp-1 text-xs font-bold text-ink leading-tight">{item.title}</p>
-                  <p className="text-[10px] font-semibold text-ink/45 mt-1 leading-none">
+                  <p className="line-clamp-2 text-xs font-bold text-ink leading-tight">{lineLabel(item)}</p>
+                  <p className="text-xs font-semibold text-ink/70 mt-1 leading-none">
                     {formatPaise(item.unitPricePaise)} × {item.qty}
                   </p>
                 </div>
@@ -103,7 +104,7 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
           <dl className="space-y-1.5 border-t border-mist/10 pt-3 text-xs font-bold text-ink/80">
             {totals.lines.map((l) => (
               <div key={l.label} className="flex justify-between">
-                <dt className="font-semibold text-ink/50">{l.label}</dt>
+                <dt className="font-semibold text-ink/70">{l.label}</dt>
                 <dd className={l.value === "FREE" ? "font-bold text-ink" : ""}>{l.value}</dd>
               </div>
             ))}
@@ -112,7 +113,7 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
               <dd className="text-brand-deep">{totals.total}</dd>
             </div>
           </dl>
-          {totals.discountNote && <p className="text-[10px] font-bold text-success">{totals.discountNote}</p>}
+          {totals.discountNote && <p className="text-xs font-bold text-success">{totals.discountNote}</p>}
         </div>
 
         {/* Address snapshot panel */}
@@ -124,7 +125,7 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
             <span className="text-xs font-extrabold text-ink capitalize">
               {addr.label} · {addr.name}
             </span>
-            <p className="text-[11px] font-semibold text-ink/60 mt-1 leading-snug">
+            <p className="text-xs font-semibold text-ink/70 mt-1 leading-snug">
               {addr.line1}
               {addr.line2 ? `, ${addr.line2}` : ""}, {addr.city}, {addr.state} — {addr.pincode}
               <br />
@@ -136,18 +137,18 @@ export function MobileConfirmationView({ order, shipments }: MobileConfirmationV
         {/* CTAs */}
         <div className="flex flex-col gap-2 pt-4">
           <Link
-            href="/account/orders"
+            href={`/account/orders/${order.orderNo}`}
             onClick={() => triggerHaptic("light")}
             className="w-full rounded-xl bg-brand-deep py-3.5 text-xs font-extrabold text-white text-center shadow-md active:scale-[0.98]"
           >
-            View My Orders
+            View this order
           </Link>
           <Link
             href="/"
             onClick={() => triggerHaptic("light")}
             className="w-full rounded-xl border border-mist/30 py-3.5 text-xs font-extrabold text-ink text-center active:bg-mist/10"
           >
-            Continue Shopping
+            Continue shopping
           </Link>
         </div>
       </div>

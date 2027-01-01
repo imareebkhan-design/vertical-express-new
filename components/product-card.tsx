@@ -4,13 +4,15 @@ import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import { useState, useTransition } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Check, Heart, Minus, Plus } from "lucide-react";
+import { Check, Heart } from "lucide-react";
 import type { Product } from "@/lib/data";
 import { useCart } from "@/hooks/use-cart";
 import { toggleWishlist } from "@/actions/wishlist";
 import { formatINR, cn } from "@/lib/utils";
 import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-panel";
-import { ENQUIRE_LABEL, PRICE_ON_REQUEST_LABEL } from "@/lib/catalog-visibility";
+import { QuantityStepper } from "@/components/shop/quantity-stepper";
+import { lineLabel, variantDetail } from "@/lib/variant-label";
+import { CHOOSE_OPTIONS_LABEL, ENQUIRE_LABEL, PRICE_ON_REQUEST_LABEL } from "@/lib/catalog-visibility";
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
 
 interface ProductCardProps {
@@ -50,6 +52,11 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
   /* COMMERCE_MODE=catalogue: the price stays, the stepper and Add become a
      link to the product page's enquiry form. */
   const enquireOnly = !onRequest && !orderingOpen;
+
+  /* The price shown is one variant's. With others to choose from, adding from
+     here would order a size or colour the customer was never shown. */
+  const options = !onRequest && !enquireOnly && href && (product.variantCount ?? 1) > 1;
+  const detail = variantDetail(product);
 
   const handleAdd = async () => {
     if (onRequest || enquireOnly) return;
@@ -97,7 +104,7 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
           )}
         </MaybeLink>
         {hasDiscount && (
-          <span className="absolute left-3 top-3 z-10 rounded-full bg-brand px-2.5 py-0.5 font-sans text-[10px] font-extrabold tracking-wide text-ink shadow-card">
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-brand px-2.5 py-0.5 font-sans text-xs font-extrabold tracking-wide text-ink shadow-card">
             {discount}% OFF
           </span>
         )}
@@ -106,7 +113,7 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
             onClick={handleWishlist}
             aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
             aria-pressed={saved}
-            className="absolute right-3 top-3 grid size-8 cursor-pointer place-items-center rounded-full bg-white/90 shadow-card backdrop-blur transition-transform hover:scale-110 active:scale-95"
+            className="absolute right-2 top-2 grid size-10 cursor-pointer place-items-center rounded-full bg-white/90 shadow-card backdrop-blur transition-transform hover:scale-110 active:scale-95"
           >
             <Heart
               className={cn("size-4 transition-colors", saved ? "fill-ink text-ink" : "text-neutral-500")}
@@ -116,7 +123,7 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
           {product.brandLine}
         </p>
         <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-extrabold leading-snug">
@@ -124,6 +131,7 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
             {product.title}
           </MaybeLink>
         </h3>
+        {detail && !onRequest && <p className="mt-0.5 text-xs font-medium text-ink-700">{detail}</p>}
 
         {onRequest ? (
           <p className="mt-2 text-sm font-extrabold text-ink-700">{PRICE_ON_REQUEST_LABEL}</p>
@@ -131,9 +139,9 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-lg font-extrabold">{formatINR(price)}</span>
             {hasDiscount && (
-              <s className="text-sm font-semibold text-neutral-400">{formatINR(compareAt)}</s>
+              <s className="text-sm font-semibold text-neutral-500">{formatINR(compareAt)}</s>
             )}
-            <span className="text-[11px] font-semibold text-neutral-400">{product.unit}</span>
+            <span className="text-xs font-semibold text-neutral-500">{product.unit}</span>
           </div>
         )}
 
@@ -155,44 +163,30 @@ export function ProductCard({ product, href, productId, wishlisted = false }: Pr
               </Link>
             )}
           </div>
-        ) : (
-        <div className="mt-auto flex items-center gap-2 pt-4">
-          <div
-            className={`flex items-center rounded-[8px] border border-neutral-200 bg-surface-soft/40 ${
-              soldOut ? "opacity-40" : ""
-            }`}
-          >
-            <button
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
-              disabled={soldOut}
-              className="grid size-9 cursor-pointer place-items-center rounded-l-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300 disabled:cursor-not-allowed"
-              aria-label={`Decrease quantity of ${product.title}`}
+        ) : options ? (
+          <div className="mt-auto pt-4">
+            <Link
+              href={href}
+              aria-label={`${CHOOSE_OPTIONS_LABEL} for ${product.title}`}
+              className="flex h-11 items-center justify-center rounded-full border border-ink text-xs font-extrabold text-ink transition-colors hover:bg-surface-soft"
             >
-              <Minus className="size-3.5" />
-            </button>
-            <span className="w-8 text-center text-sm font-extrabold" aria-live="polite">
-              {qty}
-            </span>
-            <button
-              onClick={() => setQty((q) => Math.min(999, q + 1))}
-              disabled={soldOut}
-              className="grid size-9 cursor-pointer place-items-center rounded-r-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300 disabled:cursor-not-allowed"
-              aria-label={`Increase quantity of ${product.title}`}
-            >
-              <Plus className="size-3.5" />
-            </button>
+              {CHOOSE_OPTIONS_LABEL}
+            </Link>
           </div>
+        ) : (
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
+          {!soldOut && <QuantityStepper value={qty} label={lineLabel(product)} onChange={setQty} />}
           {/* The cart service already refuses this (OUT_OF_STOCK), so the button
               never had a way to succeed — it just did not say so until pressed. */}
           <motion.button
             whileTap={soldOut ? undefined : { scale: 0.95 }}
             onClick={handleAdd}
             disabled={soldOut}
-            aria-label={soldOut ? `${product.title} is out of stock` : undefined}
+            aria-label={soldOut ? `${product.title} is out of stock` : `Add ${lineLabel(product)} to cart`}
             className={
               soldOut
-                ? "flex h-9 flex-1 cursor-not-allowed items-center justify-center gap-1 rounded-full bg-chip text-xs font-extrabold uppercase tracking-wider text-neutral-500"
-                : "flex h-9 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-ink text-xs font-extrabold uppercase tracking-wider text-white shadow-card hover:shadow-card-hover transition-all duration-200 hover:bg-ink/90 hover:-translate-y-0.5 active:translate-y-0"
+                ? "flex h-11 min-w-20 flex-1 cursor-not-allowed items-center justify-center gap-1 rounded-full bg-chip text-xs font-extrabold uppercase tracking-wider text-neutral-500"
+                : "flex h-11 min-w-20 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-ink text-xs font-extrabold uppercase tracking-wider text-white shadow-card hover:shadow-card-hover transition-all duration-200 hover:bg-ink/90 hover:-translate-y-0.5 active:translate-y-0"
             }
           >
             {soldOut ? "Sold out" : added ? <><Check className="size-3.5" /> Added</> : "Add"}

@@ -2,24 +2,17 @@
 
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
 import { CartView } from "@/components/shop/cart-view";
-import { PageLoader } from "@/components/page-loader";
 
 // Mobile Components
 import { MobileCartView } from "@/components/mobile/cart/mobile-cart-view";
 
 export function CartSwitcher() {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return <MobileCartView />;

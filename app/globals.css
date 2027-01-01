@@ -23,7 +23,7 @@
   /* Ink ramp */
   --color-ink-900: #111111;  /* primary actions, all body text */
   --color-ink-700: #3D3B38;  /* secondary text */
-  --color-ink-500: #8B8781;  /* muted text */
+  --color-ink-500: #6A6661;  /* muted text */
   --color-ink-300: #B7B3AC;  /* faint text, strikethroughs */
 
   /* Neutral fills */
@@ -140,7 +140,7 @@
   --color-neutral-200: #EDEBE7;  /* = chip */
   --color-neutral-300: #E7E4DF;  /* = line */
   --color-neutral-400: #B7B3AC;  /* = ink-300 */
-  --color-neutral-500: #8B8781;  /* = ink-500 */
+  --color-neutral-500: #6A6661;  /* = ink-500 */
   --color-neutral-600: #6B6660;
   --color-neutral-700: #3D3B38;  /* = ink-700 */
   --color-neutral-800: #262320;
@@ -232,20 +232,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Clearance for the fixed top app bar and bottom nav that `components/sections/
-   navbar.tsx` renders below 1024px.
- *
- * Scoped to 768–1023 only. Under 768 the storefront now renders the app-language
- * views, which carry their own 59px reserved safe area and a floating pill nav —
- * no fixed chrome to clear — so the old unconditional padding pushed every
- * mobile-web screen 64px down the page and left 80px dead at the bottom. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-  body {
-    padding-top: 4rem;
-    padding-bottom: 5rem;
-  }
-}
-
 ::selection {
   background: var(--color-amber-soft);
   color: var(--color-ink-900);
@@ -265,6 +251,11 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-ink-900);
   outline-offset: 2px;
+}
+
+/* Until the native shell has drawn its lock or onboarding screen (lib/native/shell-cover.ts). */
+html[data-shell-cover] body {
+  visibility: hidden;
 }
 
 /* Native App Overrides */

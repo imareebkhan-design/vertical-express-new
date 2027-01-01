@@ -47,7 +47,7 @@ export function CategoryTile({
         {soon ? (
           <span
             aria-hidden
-            className="absolute inset-x-0 bottom-1.5 mx-auto w-max max-w-[96%] whitespace-nowrap rounded-full bg-paper/95 px-1.5 py-px text-[9.5px] font-bold leading-[14px] text-ink-700 shadow-card sm:bottom-2 sm:px-2 sm:text-[10.5px]"
+            className="absolute inset-x-0 bottom-1.5 mx-auto w-max max-w-[96%] whitespace-nowrap rounded-full bg-paper/95 px-1.5 py-px text-[9.5px] font-bold leading-[14px] text-ink-700 shadow-card sm:bottom-2 sm:px-2 sm:text-xs"
           >
             Coming soon
           </span>

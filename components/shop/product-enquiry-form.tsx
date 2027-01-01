@@ -8,7 +8,7 @@ import type { ActionResult } from "@/lib/validators";
 type Submit = (input: Record<string, string>) => Promise<ActionResult<{ enquiryNo: string }>>;
 
 const FIELD =
-  "w-full rounded-field border border-neutral-300 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-neutral-400 focus:border-ink focus:outline-none";
+  "w-full rounded-field border border-neutral-300 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-neutral-500 focus:border-ink focus:outline-none";
 
 /**
  * "Enquire about this product" — catalog-only products only. Submits to the

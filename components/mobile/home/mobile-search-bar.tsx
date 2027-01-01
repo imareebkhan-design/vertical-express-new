@@ -21,12 +21,12 @@ export function MobileSearchBar() {
         onClick={handleTouch}
         className="flex items-center justify-between rounded-2xl border border-mist/40 bg-surface px-4 py-3 shadow-xs transition-colors hover:border-brand-deep/50"
       >
-        <div className="flex items-center gap-3 text-ink/50">
+        <div className="flex items-center gap-3 text-ink/70">
           <Search className="size-4 text-brand-deep" />
           <span className="text-xs font-medium">Search cement, adhesives, tools...</span>
         </div>
 
-        <div className="flex items-center gap-3 text-ink/40">
+        <div className="flex items-center gap-3 text-ink/70">
           <button
             type="button"
             onClick={(e) => {

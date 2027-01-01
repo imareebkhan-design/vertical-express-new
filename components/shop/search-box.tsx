@@ -16,6 +16,20 @@ const EMPTY: SearchSuggestions = { products: [], categories: [], brands: [] };
 export function SearchBox({ className }: { className?: string }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+
+  /* The "/" drawn in the box now does what it says. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const at = e.target as HTMLElement;
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || at.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      field.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   const [suggestions, setSuggestions] = useState<SearchSuggestions>(EMPTY);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -33,7 +47,8 @@ export function SearchBox({ className }: { className?: string }) {
         const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, {
           signal: controller.signal,
         });
-        setSuggestions(await res.json());
+        /* A refusal (429) has another shape; keep what is shown. */
+        if (res.ok) setSuggestions(await res.json());
       } catch {
         /* aborted */
       } finally {
@@ -75,6 +90,7 @@ export function SearchBox({ className }: { className?: string }) {
           aria-hidden
         />
         <input
+            ref={field}
           type="search"
           placeholder="Search cement, wire, tiles, fittings…"
           value={query}
@@ -87,7 +103,7 @@ export function SearchBox({ className }: { className?: string }) {
           aria-label="Search products"
           autoComplete="off"
         />
-        <span className="pointer-events-none absolute right-4 hidden rounded-[8px] bg-paper px-2 py-0.5 text-[11px] font-semibold text-ink-500 shadow-xs sm:inline-block">
+        <span className="pointer-events-none absolute right-4 hidden rounded-[8px] bg-paper px-2 py-0.5 text-xs font-semibold text-ink-500 shadow-xs sm:inline-block">
           /
         </span>
         {loading && (
@@ -105,7 +121,7 @@ export function SearchBox({ className }: { className?: string }) {
 
           {suggestions.categories.length > 0 && (
             <div className="border-b border-neutral-100 p-2">
-              <p className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-widest text-neutral-400">
+              <p className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-widest text-neutral-500">
                 Categories
               </p>
               {suggestions.categories.map((c) => (
@@ -123,7 +139,7 @@ export function SearchBox({ className }: { className?: string }) {
 
           {suggestions.products.length > 0 && (
             <div className="p-2">
-              <p className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-widest text-neutral-400">
+              <p className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-widest text-neutral-500">
                 Products
               </p>
               {suggestions.products.map((p) => (
@@ -141,7 +157,7 @@ export function SearchBox({ className }: { className?: string }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-ink">{p.title}</span>
-                    <span className="block text-xs font-semibold text-neutral-400">{p.brandName}</span>
+                    <span className="block text-xs font-semibold text-neutral-500">{p.brandName}</span>
                   </span>
                   <span className="text-sm font-extrabold">
                     {p.pricePaise == null ? <span className="text-xs text-ink-500">{PRICE_ON_REQUEST_LABEL}</span> : formatPaise(p.pricePaise)}

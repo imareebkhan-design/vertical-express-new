@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, useRef, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, RefreshCw, SlidersHorizontal, Loader2, AlertCircle, Check } from "lucide-react";
+import { ArrowLeft, RefreshCw, SlidersHorizontal, Loader2, AlertCircle, Check, X } from "lucide-react";
+import Link from "next/link";
+import { useLoadMore } from "@/hooks/use-load-more";
 import type { Category } from "@/prisma/generated/client/client";
 import type { CatalogResult, CatalogItem } from "@/lib/services/catalog";
-import { fetchProductsAction } from "@/actions/catalog";
 import { MobileProductCard } from "../home/mobile-product-card";
 import { BottomSheetLayout } from "../bottom-sheet-layout";
 import { triggerHaptic } from "@/lib/native/haptics";
@@ -43,17 +44,12 @@ export function MobileCategoryView({
   const goBack = useBackOr("/categories");
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
-  const currentResult = useRef(initialResult);
-  currentResult.current = initialResult;
-  const loadingRequest = useRef<object | null>(null);
-  const [loadError, setLoadError] = useState(false);
   const hasPrices = initialResult.facets.priceRange.maxPaise > 0;
 
-  // Feed states
-  const [products, setProducts] = useState<CatalogItem[]>(initialResult.items);
-  const [page, setPage] = useState(initialResult.page);
-  const [hasMore, setHasMore] = useState(initialResult.page * initialResult.perPage < initialResult.total);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { items: products, loading: loadingMore, failed: loadError, loadMore, sentinel } = useLoadMore(
+    initialResult,
+    categoryQueryFromParams(slug, new URLSearchParams(queryString))
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   // Pull to refresh gesture states
@@ -74,20 +70,9 @@ export function MobileCategoryView({
   );
   const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "");
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
-  const [inStockOnly, setInStockOnly] = useState(false); // client-side stock availability toggle
+  const [inStockOnly, setInStockOnly] = useState(searchParams.get("stock") === "in");
 
-  const observerTarget = useRef<HTMLDivElement>(null);
   const [, startTransition] = useTransition();
-
-  // Reset list when url search filters or base query changes
-  useEffect(() => {
-    setProducts(initialResult.items);
-    setPage(initialResult.page);
-    setHasMore(initialResult.page * initialResult.perPage < initialResult.total);
-    setLoadingMore(false);
-    setLoadError(false);
-    loadingRequest.current = null;
-  }, [initialResult]);
 
   useEffect(() => {
     const params = new URLSearchParams(queryString);
@@ -96,62 +81,8 @@ export function MobileCategoryView({
     setSelectedBrands(query.brandSlugs ?? []);
     setMinPrice(params.get("minPrice") ?? "");
     setMaxPrice(params.get("maxPrice") ?? "");
-    setInStockOnly(false);
+    setInStockOnly(params.get("stock") === "in");
   }, [queryString, slug]);
-
-  // Load more pages for infinite scroll
-  const loadMore = async () => {
-    if (loadingRequest.current || !hasMore) return;
-    const request = {};
-    loadingRequest.current = request;
-    const resultAtStart = initialResult;
-    setLoadingMore(true);
-    setLoadError(false);
-
-    try {
-      const nextResult = await fetchProductsAction({
-        ...categoryQueryFromParams(slug, new URLSearchParams(queryString)),
-        page: page + 1,
-        perPage: initialResult.perPage,
-      });
-      if (currentResult.current !== resultAtStart) return;
-
-      if (nextResult.items.length > 0) {
-        setProducts((prev) => [...prev, ...nextResult.items]);
-        setPage((p) => p + 1);
-        setHasMore(nextResult.page * nextResult.perPage < nextResult.total);
-      } else {
-        setHasMore(false);
-      }
-    } catch {
-      if (currentResult.current === resultAtStart) setLoadError(true);
-    } finally {
-      if (loadingRequest.current === request) {
-        loadingRequest.current = null;
-        setLoadingMore(false);
-      }
-    }
-  };
-
-  // Setup intersection observer for scrolling load-trigger
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loadingMore && !loadError) {
-          loadMore();
-        }
-      },
-      { threshold: 0.1, rootMargin: "150px" }
-    );
-
-    const currentTarget = observerTarget.current;
-    if (currentTarget) observer.observe(currentTarget);
-
-    return () => {
-      if (currentTarget) observer.unobserve(currentTarget);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasMore, loadingMore, page, loadError, queryString, initialResult]);
 
   // Pull to refresh handlers
   const handleRefresh = () => {
@@ -200,11 +131,12 @@ export function MobileCategoryView({
 
     startTransition(() => {
       const params = new URLSearchParams(queryString);
-      for (const key of ["page", "sort", "brand", "minPrice", "maxPrice"]) params.delete(key);
+      for (const key of ["page", "sort", "brand", "minPrice", "maxPrice", "stock"]) params.delete(key);
       if (sort !== "newest") params.set("sort", sort);
       for (const brand of selectedBrands) params.append("brand", brand);
       if (minPrice) params.set("minPrice", minPrice);
       if (maxPrice) params.set("maxPrice", maxPrice);
+      if (inStockOnly) params.set("stock", "in");
       router.push(`/category/${slug}?${params.toString()}`);
     });
   };
@@ -216,6 +148,8 @@ export function MobileCategoryView({
     setMinPrice("");
     setMaxPrice("");
     setInStockOnly(false);
+    setIsFilterOpen(false);
+    startTransition(() => router.push(`/category/${slug}`));
   };
 
   const handleBrandToggle = (brandSlug: string) => {
@@ -227,13 +161,18 @@ export function MobileCategoryView({
     );
   };
 
-  // Client-side availability filter
-  const displayedProducts = products.filter((item) => {
-    if (inStockOnly && !item.inStock) return false;
-    return true;
-  });
+  /* Attribute filters come from the rail or a shared link and had no trace on
+     the page: the list was simply short. Each is a chip that removes itself. */
+  const activeAttrs = Object.entries(categoryQueryFromParams(slug, new URLSearchParams(queryString)).attrs ?? {});
+  const withoutAttr = (label: string) => {
+    const params = new URLSearchParams(queryString);
+    params.delete(label.toLowerCase());
+    params.delete("page");
+    return `/category/${slug}${params.size ? `?${params}` : ""}`;
+  };
 
   const activeFilterCount =
+    activeAttrs.length +
     selectedBrands.length +
     (minPrice ? 1 : 0) +
     (maxPrice ? 1 : 0) +
@@ -268,7 +207,7 @@ export function MobileCategoryView({
               goBack();
             }}
             aria-label="Back"
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <ArrowLeft className="size-4.5" />
           </button>
@@ -278,11 +217,8 @@ export function MobileCategoryView({
 
       {/* Sticky Filter / Toolbar Bar */}
       <div className="sticky top-[53px] z-20 flex items-center justify-between border-b border-mist/10 bg-white/95 px-4 py-2.5 shadow-xs">
-        <span className="text-[10px] font-extrabold text-ink/50 uppercase tracking-wide">
-          {/* The server total, unless the on-device stock toggle narrows the
-              loaded page — the loaded count alone read "24" on a 204-product shelf. */}
-          {inStockOnly ? displayedProducts.length : initialResult.total}{" "}
-          {(inStockOnly ? displayedProducts.length : initialResult.total) === 1 ? "product" : "products"}
+        <span className="text-[11px] font-extrabold text-ink/70 uppercase tracking-wide">
+          {initialResult.total} {initialResult.total === 1 ? "product" : "products"}
         </span>
         <button
           onClick={() => {
@@ -295,6 +231,23 @@ export function MobileCategoryView({
           Filters {activeFilterCount > 0 && `(${activeFilterCount})`}
         </button>
       </div>
+
+      {activeAttrs.length > 0 && (
+        <ul aria-label="Active filters" className="flex flex-wrap gap-2 px-4 pt-4">
+          {activeAttrs.map(([label, value]) => (
+            <li key={label}>
+              <Link
+                href={withoutAttr(label)}
+                aria-label={`Remove filter ${label}: ${value}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-bold text-white"
+              >
+                {label}: {value}
+                <X className="size-4" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* The artboard's lead rail — how a customer narrows to a grade or type
           before scrolling a grid. Web has had it since the category work; this
@@ -324,16 +277,16 @@ export function MobileCategoryView({
         apart in the first place.
       */}
       <div className="flex-1">
-        {displayedProducts.length > 0 ? (
+        {products.length > 0 ? (
           layout === "rows" ? (
             <div className="flex flex-col gap-2.5 p-4">
-              {displayedProducts.map((item) => (
+              {products.map((item) => (
                 <CatalogRow key={item.id} item={item} />
               ))}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 p-4 bg-surface-container-low/20">
-              {displayedProducts.map((item) => (
+              {products.map((item) => (
                 <MobileProductCard key={item.id} item={item} />
               ))}
             </div>
@@ -342,14 +295,17 @@ export function MobileCategoryView({
           <div className="flex flex-col items-center justify-center p-12 text-center">
             <AlertCircle className="size-10 text-ink/20 mb-3" />
             <h2 className="text-sm font-extrabold text-ink">No Products Found</h2>
-            <p className="mt-1 text-xs text-ink/40 max-w-xs mx-auto leading-relaxed">
-              No items in {category.name} match your filters. Reset filters to see all supplies.
+            <p className="mt-1 text-xs text-ink/70 max-w-xs mx-auto leading-relaxed">
+              No items in {category.name} match your filters.
             </p>
+            <button type="button" onClick={resetFilters} className="mt-4 h-11 rounded-full bg-ink px-5 text-[13px] font-bold text-white">
+              Clear filters
+            </button>
           </div>
         )}
 
         {/* Scroll Sensor sentinel */}
-        <div ref={observerTarget} className="h-10 w-full flex items-center justify-center">
+        <div ref={sentinel} className="h-10 w-full flex items-center justify-center">
           {loadingMore && <Loader2 className="size-5 animate-spin text-brand-deep" />}
         </div>
         {loadError && <div role="alert" className="p-4 text-center text-sm">Could not load more products. <button type="button" onClick={loadMore} className="underline">Retry</button></div>}
@@ -364,7 +320,7 @@ export function MobileCategoryView({
         <div className="space-y-5 pb-6">
           {/* Sorting */}
           <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Sort By
             </h4>
             <div className="grid grid-cols-2 gap-2">
@@ -393,7 +349,7 @@ export function MobileCategoryView({
 
           {/* Availability */}
           {hasPrices && <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Availability
             </h4>
             <button
@@ -406,7 +362,7 @@ export function MobileCategoryView({
                   ? "border-brand-deep bg-brand-deep/5 text-brand-deep" :"border-mist/20 bg-surface text-ink/70"
               }`}
             >
-              <span>Exclude Out of Stock (In Stock Only)</span>
+              <span>In stock only</span>
               {inStockOnly && <Check className="size-4 text-brand-deep" />}
             </button>
           </div>}
@@ -414,7 +370,7 @@ export function MobileCategoryView({
           {/* Brands */}
           {initialResult.facets.brands.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
                 Brands
               </h4>
               <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
@@ -439,7 +395,7 @@ export function MobileCategoryView({
 
           {/* Price Range */}
           {(hasPrices || minPrice || maxPrice) && <div>
-            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 mb-2">
+            <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 mb-2">
               Price Range (₹)
             </h4>
             <div className="flex items-center gap-3">
@@ -450,7 +406,7 @@ export function MobileCategoryView({
                 onChange={(e) => setMinPrice(e.target.value.replace(/\D/g, ""))}
                 className="flex-1 rounded-xl border border-mist/20 bg-surface p-2.5 text-xs font-bold text-ink outline-none focus:border-brand-deep text-center"
               />
-              <span className="text-xs text-ink/40 font-bold">to</span>
+              <span className="text-xs text-ink/70 font-bold">to</span>
               <input
                 type="tel"
                 placeholder="Max"

@@ -78,13 +78,13 @@ export function RecentlyViewedSection({ currentSlug }: { currentSlug?: string })
                   sizes="(max-width: 640px) 50vw, 20vw"
                 />
               ) : (
-                <div className="grid h-full place-items-center text-xs text-neutral-400">
+                <div className="grid h-full place-items-center text-xs text-neutral-500">
                   No image
                 </div>
               )}
             </div>
             <div className="mt-2.5">
-              <p className="text-[10px] font-extrabold uppercase tracking-widest text-brand-deep">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-brand-deep">
                 {item.brandName}
               </p>
               <h3 className="line-clamp-1 text-xs font-bold text-ink group-hover:underline">

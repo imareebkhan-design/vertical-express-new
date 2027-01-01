@@ -3,9 +3,8 @@ import {
   listProducts,
   brandsForSearchEntry,
   closestInStock,
-  type CatalogSort,
 } from "@/lib/services/catalog";
-import { rupeesToPaise } from "@/lib/money";
+import { searchQueryFromParams } from "@/lib/category-query";
 import { SearchSwitcher } from "@/components/mobile/search/search-switcher";
 
 export const metadata: Metadata = {
@@ -17,32 +16,20 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function toArray(v: string | string[] | undefined): string[] {
-  if (!v) return [];
-  return Array.isArray(v) ? v : [v];
-}
-
 export default async function SearchPage({ searchParams }: PageProps) {
   const sp = await searchParams;
-  const query = typeof sp.q === "string" ? sp.q : "";
-
-  // Support comma-separated brands (e.g. brand=slug1,slug2) or multiple query values
-  const brandParams = toArray(sp.brand).flatMap(b => b.split(","));
+  const params = new URLSearchParams();
+  for (const [key, values] of Object.entries(sp)) {
+    for (const value of Array.isArray(values) ? values : values === undefined ? [] : [values]) params.append(key, value);
+  }
+  const query = params.get("q") ?? "";
   /* The shelf a category chip picked (W-17) — the app's `category` parameter. */
-  const category = typeof sp.category === "string" && sp.category ? sp.category : null;
-
-  const result = await listProducts({
-    search: query || undefined,
-    categorySlug: query && category ? category : undefined,
-    brandSlugs: brandParams.length ? brandParams : undefined,
-    minPaise: sp.minPrice ? rupeesToPaise(Number(sp.minPrice)) : undefined,
-    maxPaise: sp.maxPrice ? rupeesToPaise(Number(sp.maxPrice)) : undefined,
-    sort: (typeof sp.sort === "string" ? sp.sort : "popular") as CatalogSort,
-    page: sp.page ? parseInt(String(sp.page), 10) || 1 : 1,
-  });
+  const category = params.get("category") || null;
+  const filters = searchQueryFromParams(params);
+  const result = await listProducts(filters);
 
   const activeFilterCount =
-    brandParams.length + (sp.minPrice ? 1 : 0) + (sp.maxPrice ? 1 : 0);
+    (filters.brandSlugs?.length ?? 0) + (params.get("minPrice") ? 1 : 0) + (params.get("maxPrice") ? 1 : 0) + (filters.inStock ? 1 : 0);
 
   /* Both are resolved on the server so the client view never has to fetch to
      fill its own empty states. "Closest" is only computed when there is

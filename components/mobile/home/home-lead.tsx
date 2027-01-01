@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import Link from "next/link";
-import { Bell, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { CategoryGlyph } from "./category-glyph";
 import { lastOrderedLabel, type OrderAgainItem } from "@/lib/order-again";
 
@@ -52,7 +52,7 @@ export function FirstOrderCard() {
           </Link>
         </div>
       </div>
-      <p className="mt-[11px] px-1 text-[11px] font-semibold leading-[14px] text-ink-500">
+      <p className="mt-[11px] px-1 text-xs font-semibold leading-[14px] text-ink-500">
         This screen fills in as you order — what you&apos;ve ordered before will lead it.
       </p>
     </div>
@@ -78,7 +78,7 @@ export function OrderAgainRail({ items, totalOrders, onAdd }: OrderAgainRailProp
           Order again
         </h2>
         {/* -m/p: a hit area of at least 24 px (WCAG 2.5.8) without moving the text. */}
-        <Link href="/account/orders" className="-m-1.5 p-1.5 text-[11px] font-bold leading-[14px] text-ink no-underline">
+        <Link href="/account/orders" className="-m-1.5 p-1.5 text-xs font-bold leading-[14px] text-ink no-underline">
           See all {totalOrders}
         </Link>
       </div>
@@ -101,8 +101,8 @@ export function OrderAgainRail({ items, totalOrders, onAdd }: OrderAgainRailProp
               <div className="mt-2 line-clamp-2 h-[34px] text-[13px] font-bold leading-[17px] tracking-[-0.01em] text-ink">
                 {item.title}
               </div>
-              <div className="mt-0.5 truncate text-[11px] font-medium text-ink-500">{item.variantName}</div>
-              <div className="mt-1.5 inline-block rounded-full bg-chip-soft px-2 py-0.5 text-[10.5px] font-bold text-ink">
+              <div className="mt-0.5 truncate text-xs font-medium text-ink-500">{item.variantName}</div>
+              <div className="mt-1.5 inline-block rounded-full bg-chip-soft px-2 py-0.5 text-xs font-bold text-ink">
                 Last: {lastOrderedLabel(item)}
               </div>
             </Link>
@@ -120,24 +120,6 @@ export function OrderAgainRail({ items, totalOrders, onAdd }: OrderAgainRailProp
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * The artboard's bell. There is no notification system, and it used to open
- * `/account` (W-19). A control that goes somewhere unrelated is worse than one
- * that plainly does nothing, so it is drawn disabled, as in the app.
- */
-export function NotificationsBell() {
-  return (
-    <button
-      type="button"
-      disabled
-      aria-label="Notifications, not available yet"
-      className="flex size-[38px] flex-none items-center justify-center rounded-full bg-paper text-ink/40 opacity-55 shadow-card"
-    >
-      <Bell className="size-[19px]" strokeWidth={1.7} aria-hidden />
-    </button>
   );
 }
 

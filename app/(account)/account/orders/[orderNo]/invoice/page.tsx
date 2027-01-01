@@ -90,7 +90,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ orderN
         {/* Addresses */}
         <div className="mt-6 grid grid-cols-2 gap-6 border-b border-neutral-200 pb-6 text-xs">
           <div>
-            <h2 className="font-extrabold uppercase tracking-wider text-neutral-400">Billed & Shipped To:</h2>
+            <h2 className="font-extrabold uppercase tracking-wider text-neutral-500">Billed & Shipped To:</h2>
             <p className="mt-1 font-extrabold text-ink">{addr.name}</p>
             <p className="font-semibold text-neutral-600">
               {addr.line1}{addr.line2 ? `, ${addr.line2}` : ""}<br />
@@ -99,7 +99,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ orderN
             </p>
           </div>
           <div className="text-right">
-            <h2 className="font-extrabold uppercase tracking-wider text-neutral-400">Payment Information:</h2>
+            <h2 className="font-extrabold uppercase tracking-wider text-neutral-500">Payment Information:</h2>
             <p className="mt-1 font-extrabold capitalize text-ink">
               Method: {order.paymentMethod === "cod" ? "Pay on Delivery (COD)" : "Online Payment"}
             </p>
@@ -132,7 +132,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ orderN
                   <td className="py-3 pr-2">
                     <span className="font-extrabold text-ink">{item.title}</span>
                     <br />
-                    <span className="text-[11px] text-neutral-400">{item.variantName}</span>
+                    <span className="text-xs text-neutral-500">{item.variantName}</span>
                   </td>
                   <td className="py-3 text-center">{item.qty}</td>
                   <td className="py-3 text-right">{formatPaise(unitPrice)}</td>
@@ -162,7 +162,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ orderN
         </div>
 
         {/* Footer Note */}
-        <div className="mt-12 border-t border-neutral-200 pt-4 text-center text-[11px] font-semibold text-neutral-400">
+        <div className="mt-12 border-t border-neutral-200 pt-4 text-center text-xs font-semibold text-neutral-500">
           <p>Thank you for shopping with Vertical Express.</p>
           {/* Says what the document is not, because the tax breakup above makes
               it look like something it is not. The figures are real — a

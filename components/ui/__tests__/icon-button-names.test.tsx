@@ -19,9 +19,9 @@ const cases: [string, RegExp][] = [
   ["components/mobile/home/mobile-product-card.tsx", /onClick=\{handleQuantityDecrease\}[\s\S]{0,120}?aria-label=/],
   ["components/mobile/search/mobile-search-view.tsx", /onClick=\{triggerVoiceSearch\}\s*aria-label="Search by voice"/],
   ["components/mobile/search/mobile-search-view.tsx", /onClick=\{triggerBarcodeScan\}\s*aria-label="Scan a barcode"/],
-  ["components/mobile/checkout/mobile-checkout-view.tsx", /aria-label="Back"\s*className="flex size-9/],
-  ["components/mobile/account/mobile-wallet-view.tsx", /aria-label="Back"\s*className="flex size-9/],
-  ["components/mobile/account/mobile-addresses-view.tsx", /aria-label="Back"\s*className="flex size-9/],
+  ["components/mobile/checkout/mobile-checkout-view.tsx", /aria-label="Back"\s*className="flex size-11/],
+  ["components/mobile/account/mobile-wallet-view.tsx", /aria-label="Back"\s*className="flex size-11/],
+  ["components/mobile/account/mobile-addresses-view.tsx", /aria-label="Back"\s*className="flex size-11/],
 ];
 
 for (const [file, pattern] of cases) {

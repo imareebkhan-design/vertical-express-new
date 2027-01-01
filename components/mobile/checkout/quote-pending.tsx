@@ -37,9 +37,9 @@ export function QuotePending({
     return (
       <div className="flex items-center justify-center py-6 gap-2">
         <Loader2 className="size-4 animate-spin text-brand-deep" />
-        <span className="text-xs font-semibold text-ink/50">Calculating totals...</span>
+        <span className="text-xs font-semibold text-ink/70">Calculating totals...</span>
       </div>
     );
   }
-  return <div className="text-center py-4 text-xs font-semibold text-ink/40">Pincode serviceability details unavailable.</div>;
+  return <div className="text-center py-4 text-xs font-semibold text-ink/70">Pincode serviceability details unavailable.</div>;
 }

@@ -178,8 +178,12 @@ test("both checkout surfaces send the coupon they charged for", () => {
     "components/mobile/checkout/mobile-checkout-view.tsx",
   ]) {
     const src = readFileSync(join(ROOT, rel), "utf8");
-    const call = /placeOrder\(\{[\s\S]*?\}\)/.exec(src);
-    assert.ok(call, `${rel} no longer calls placeOrder`);
+    /* The request is built once and handed to usePlaceOrder, which keeps it so a
+       retry after a lost answer sends exactly the same order. */
+    assert.match(src, /usePlaceOrder\(placeOrder\)/, `${rel} no longer calls placeOrder`);
+    assert.match(src, /await place\(input\)/, `${rel} places something other than the request checked here`);
+    const call = /\bsend\(\{[\s\S]*?\}\)/.exec(src);
+    assert.ok(call, `${rel} no longer builds the order request in send()`);
     assert.match(
       call[0],
       /couponCode/,

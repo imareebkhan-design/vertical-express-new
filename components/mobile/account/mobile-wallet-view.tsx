@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, TrendingUp, TrendingDown, RefreshCw } from "lucide-react";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { cn } from "@/lib/utils";
 import { isWalletCredit } from "@/lib/wallet-tx";
@@ -46,7 +47,7 @@ export function MobileWalletView({ balancePaise, transactions }: MobileWalletVie
               router.back();
             }}
             aria-label="Back"
-          className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+          className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <ArrowLeft className="size-4.5" />
           </button>
@@ -55,7 +56,7 @@ export function MobileWalletView({ balancePaise, transactions }: MobileWalletVie
         <button
           onClick={handleRefresh}
           className={cn(
-            "flex size-8 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
+            "flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
             refreshing ? "animate-spin text-brand-deep" : ""
           )}
           title="Refresh Balance"
@@ -85,43 +86,18 @@ export function MobileWalletView({ balancePaise, transactions }: MobileWalletVie
           <span className="mt-2 block text-[28px] font-extrabold leading-8 tracking-[-0.025em] text-ink">
             {formatPaise(balancePaise)}
           </span>
-          {/*
-            "Add money" stays disabled, and this says why rather than leaving a
-            dead button on the screen.
-
-            Three things have to be true before a customer can put money in, and
-            none of them is: there is no top-up transaction type (the wallet
-            records cashback, order spend, refunds and expiry — nothing for
-            money paid in), the wallet is not wired into checkout so a balance
-            could not be spent once it existed, and the live gateway is the
-            dummy one, which would take no money while reporting that it had.
-
-            That last is ISS-002 and it is why this is not a button waiting on a
-            afternoon's work. Crediting a wallet against a payment that never
-            happened is the same defect as confirming an order against one.
-          */}
-          <button
-            type="button"
-            disabled
-            aria-describedby="topup-blocked"
-            className="mt-4 h-11 w-full rounded-full bg-chip text-[14px] font-bold text-ink-500"
-          >
-            Add money
-          </button>
-          <p id="topup-blocked" className="mt-2 text-[11px] font-medium leading-[15px] text-ink-500">
-            Not available yet. Money added here could not be spent — the wallet is not
-            connected to checkout — and no live payment gateway is configured to take it.
-          </p>
+          {/* No "Add money": there is no top-up transaction, checkout does not spend a
+              balance, and no live gateway takes one (ISS-002). Desktop has none either. */}
         </div>
 
         {/* History section */}
         <div className="rounded-2xl border border-mist/15 bg-white p-4 shadow-2xs space-y-4">
-          <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-ink/40 leading-none">
+          <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-ink/70 leading-none">
             Transaction History
           </h3>
 
           {transactions.length === 0 ? (
-            <div className="py-12 text-center text-xs font-bold text-ink/45">
+            <div className="py-12 text-center text-xs font-bold text-ink/70">
               No transactions found.
             </div>
           ) : (
@@ -148,8 +124,9 @@ export function MobileWalletView({ balancePaise, transactions }: MobileWalletVie
                               happened. */}
                           {t.description || (isCredit ? "Credited to wallet" : "Used on an order")}
                         </p>
-                        <span className="text-[8px] text-ink/35 font-semibold mt-1 block">
+                        <span className="text-xs text-ink/70 font-semibold mt-1 block">
                           {new Date(t.createdAt).toLocaleDateString("en-IN", {
+                            timeZone: IST_ZONE,
                             day: "numeric",
                             month: "short",
                             year: "numeric",

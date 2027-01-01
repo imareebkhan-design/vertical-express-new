@@ -36,8 +36,8 @@ import type { OrderShipments } from "@/lib/services/shipments";
  * design uses in its place.
  */
 const STAGES = [
-  { key: "pending", label: "Packed" },
-  { key: "packed", label: "Dispatched" },
+  { key: "pending", label: "Getting ready" },
+  { key: "packed", label: "Packed" },
   { key: "out_for_delivery", label: "On the way" },
   { key: "delivered", label: "Delivered" },
 ] as const;
@@ -52,6 +52,14 @@ function stageIndex(status: string): number {
 function timeOf(d: Date | string | null): string | null {
   if (!d) return null;
   return new Date(d).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+}
+
+/** With the day, unless it is today: "by 4:00 pm" for tomorrow's truck reads as today. */
+function whenOf(d: Date | string | null): string | null {
+  if (!d) return null;
+  const day = (x: Date) => x.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const date = new Date(d);
+  return day(date) === day(new Date()) ? timeOf(d) : `${timeOf(d)}, ${day(date)}`;
 }
 
 export function TrackingView({ order }: { order: OrderShipments }) {
@@ -80,7 +88,9 @@ export function TrackingView({ order }: { order: OrderShipments }) {
   }
 
   const idx = stageIndex(shipment.status);
-  const eta = timeOf(shipment.promisedAt);
+  const cancelled = shipment.status === "cancelled";
+  const delivered = shipment.status === "delivered";
+  const eta = whenOf(shipment.promisedAt);
   const itemCount = shipment.items.reduce((n, i) => n + i.qty, 0);
 
   return (
@@ -89,7 +99,7 @@ export function TrackingView({ order }: { order: OrderShipments }) {
         <Link
           href={`/account/orders/${order.orderNo}`}
           aria-label="Back to the order"
-          className="flex size-10 items-center justify-center rounded-full bg-paper shadow-card no-underline"
+          className="flex size-11 items-center justify-center rounded-full bg-paper shadow-card no-underline"
         >
           <ArrowLeft className="size-[18px] text-ink" aria-hidden />
         </Link>
@@ -110,7 +120,7 @@ export function TrackingView({ order }: { order: OrderShipments }) {
               onClick={() => setActive(i)}
               aria-pressed={i === active}
               className={
-                "rounded-full px-3.5 py-2 text-[12px] font-bold " +
+                "min-h-11 rounded-full px-3.5 text-[13px] font-bold " +
                 (i === active ? "bg-ink text-white" : "bg-chip text-ink-700")
               }
             >
@@ -131,19 +141,19 @@ export function TrackingView({ order }: { order: OrderShipments }) {
       <div className="px-5 pt-5">
         <div className="rounded-[24px] bg-paper p-5 shadow-card">
           <p className="text-[12px] font-bold uppercase tracking-[0.09em] text-ink-500">
-            {shipment.status === "delivered" ? "Delivered" : "Arriving"}
+            {cancelled ? "Cancelled" : delivered ? "Delivered" : "Arriving"}
           </p>
           <p className="mt-1 text-[26px] font-extrabold leading-8 tracking-[-0.025em] text-ink">
-            {eta ? `by ${eta}` : <PlaceholderValue pending="slot windows are not set yet">To be scheduled</PlaceholderValue>}
+            {cancelled ? "This shipment is not coming" : delivered ? (whenOf(shipment.deliveredAt) ?? "Handed over") : eta ? `by ${eta}` : <PlaceholderValue pending="slot windows are not set yet">To be scheduled</PlaceholderValue>}
           </p>
-          {shipment.warehouse?.name && shipment.dispatchedAt && (
+          {!cancelled && shipment.warehouse?.name && shipment.dispatchedAt && (
             <p className="mt-1.5 text-[13px] font-medium text-ink-700">
-              Left {shipment.warehouse.name} at {timeOf(shipment.dispatchedAt)}.
+              Left {shipment.warehouse.name} at {whenOf(shipment.dispatchedAt)}.
             </p>
           )}
 
           {/* Stage timeline. The live position, when there is one, is the card above. */}
-          <ol className="mt-5 space-y-0">
+          {!cancelled && <ol className="mt-5 space-y-0">
             {STAGES.map((stage, i) => {
               const done = idx >= i;
               return (
@@ -173,7 +183,7 @@ export function TrackingView({ order }: { order: OrderShipments }) {
                 </li>
               );
             })}
-          </ol>
+          </ol>}
         </div>
       </div>
 
@@ -208,7 +218,7 @@ export function TrackingView({ order }: { order: OrderShipments }) {
             <p className="text-[14px] font-bold text-ink">
               {itemCount} item{itemCount !== 1 ? "s" : ""} in this shipment
             </p>
-            <p className="mt-1 text-[13px] font-medium leading-[18px] text-ink-700">
+            {!cancelled && <p className="mt-1 text-[13px] font-medium leading-[18px] text-ink-700">
               {shipment.driver ? (
                 <>
                   {shipment.driver.name} is bringing it
@@ -217,7 +227,7 @@ export function TrackingView({ order }: { order: OrderShipments }) {
               ) : (
                 "Nobody is assigned to this shipment yet."
               )}
-            </p>
+            </p>}
           </div>
         </div>
       </div>

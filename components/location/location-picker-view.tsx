@@ -286,7 +286,7 @@ export function LocationPickerView({
             aria-expanded={suggestions.length > 0}
             aria-controls={listId}
             aria-activedescendant={active >= 0 && suggestions[active] ? `${listId}-${active}` : undefined}
-            className="w-full bg-transparent text-[14px] font-semibold text-ink outline-none placeholder:text-ink-300"
+            className="w-full bg-transparent text-[14px] font-semibold text-ink outline-none placeholder:text-ink-500"
           />
           {searching ? <Loader2 className="size-4 flex-none animate-spin text-ink-500" aria-label="Searching" /> : null}
           {query && !searching ? (
@@ -329,7 +329,7 @@ export function LocationPickerView({
           ))}
         </ul>
         {/* Google's terms: autocomplete results shown without a Google map carry its attribution. */}
-        {suggestions.length > 0 ? <p className="mt-1.5 px-1 text-right text-[11px] font-medium text-ink-500">Google Maps</p> : null}
+        {suggestions.length > 0 ? <p className="mt-1.5 px-1 text-right text-xs font-medium text-ink-500">Google Maps</p> : null}
       </div>
 
       {message ? (

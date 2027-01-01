@@ -47,7 +47,7 @@ export function AddToCartButton({
       disabled={busy}
       aria-label={`Add ${title} to cart`}
       className={cn(
-        "grid size-10 cursor-pointer place-items-center rounded-full transition-colors disabled:opacity-60",
+        "grid size-11 cursor-pointer place-items-center rounded-full transition-colors disabled:opacity-60",
         added ? "bg-amber text-ink" : "bg-ink text-white hover:bg-ink/90"
       )}
     >

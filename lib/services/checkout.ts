@@ -6,7 +6,7 @@ import { ORDERING_CLOSED, orderingOpen } from "@/lib/commerce-mode";
 import { Prisma } from "@/prisma/generated/client/client";
 import { db } from "@/lib/db";
 import { SERVICEABLE_WHERE } from "@/lib/serviceable-where";
-import { getCartSummary, type CartSummary } from "@/lib/services/cart";
+import { getCartSummary, type CartLine, type CartSummary } from "@/lib/services/cart";
 import { assertCheckoutCatalogue } from "@/lib/services/checkout-catalogue";
 import { resolveCoupon, redeemCoupon } from "@/lib/services/coupon-eligibility";
 import type { CouponRefusal } from "@/lib/coupon-refusal";
@@ -68,11 +68,33 @@ export interface CheckoutTotals {
    * for an address that cannot be fulfilled (staging, 17 Oct).
    */
   unavailableLines: string[];
+  /**
+   * The same lines with what the customer needs to decide: how many they asked
+   * for and how many this site can have. `unavailableLines` stays for app builds
+   * that predate this. While it is not empty the totals describe only what is
+   * available, so they are not an amount to pay.
+   */
+  unavailableItems: UnavailableItem[];
+  /**
+   * The cart as this address can have it. The cart on its own is priced from the
+   * default site's store; a checkout that listed those lines beside this
+   * address's total could show a different quantity from the one being bought.
+   */
+  lines: CartLine[];
 }
 
-/** Compute totals for a cart against a delivery pincode and optional coupon code. */
+export interface UnavailableItem {
+  itemId: string;
+  variantId: string;
+  title: string;
+  variantName: string;
+  unitLabel: string;
+  requested: number;
+  available: number;
+}
+
 /** Lines the pincode's serving warehouse cannot supply in full — the same warehouse and test placement uses. */
-async function unavailableAt(pincode: string, cart: CartSummary): Promise<string[]> {
+async function unavailableAt(pincode: string, cart: CartSummary): Promise<UnavailableItem[]> {
   if (cart.lines.length === 0) return [];
   const served = await db.serviceablePincode.findFirst({ where: { pincode, ...SERVICEABLE_WHERE }, select: { warehouseId: true } });
   if (!served?.warehouseId) return [];
@@ -80,10 +102,23 @@ async function unavailableAt(pincode: string, cart: CartSummary): Promise<string
     where: { warehouseId: served.warehouseId, variantId: { in: cart.lines.map((l) => l.variantId) } },
     select: { variantId: true, qtyOnHand: true, qtyReserved: true },
   });
-  const available = new Map(stock.map((r) => [r.variantId, r.qtyOnHand - r.qtyReserved]));
-  return cart.lines.filter((l) => (available.get(l.variantId) ?? 0) < l.qty).map((l) => l.title);
+  const free = new Map(stock.map((r) => [r.variantId, Math.max(0, r.qtyOnHand - r.qtyReserved)]));
+  return cart.lines
+    .map((l) => ({
+      itemId: l.itemId,
+      variantId: l.variantId,
+      title: l.title,
+      variantName: l.variantName,
+      unitLabel: l.unitLabel,
+      /* Never more than the cart priced: stock refilled between that read and this
+         one cannot make unpriced units payable. A fresh cart prices them. */
+      requested: Math.max(l.requestedQty ?? l.qty, l.qty),
+      available: l.inStock ? Math.min(l.qty, free.get(l.variantId) ?? 0) : 0,
+    }))
+    .filter((l) => l.available < l.requested);
 }
 
+/** Compute totals for a cart against a delivery pincode and optional coupon code. */
 export async function computeTotals(
   cart: CartSummary,
   pincode: string,
@@ -113,8 +148,14 @@ export async function computeTotals(
   let couponDeliveryWaivedPaise = 0;
   let couponRejection: CouponRefusal | null = null;
 
+  /* `cart.subtotalPaise` counts only what is in stock, so everything derived line
+     by line must too: an unavailable line's GST used to be added to a subtotal
+     that did not contain the line, and to take a share of the discount. */
+  const pricedLines = cart.lines.filter((l) => l.inStock);
+  const unavailableItems = await unavailableAt(pincode, cart);
+
   const express = await resolveExpressOption(
-    cart.lines.map((l) => ({
+    pricedLines.map((l) => ({
       variantId: l.variantId,
       productId: l.productId,
       categoryIsBulk: l.categoryIsBulk,
@@ -176,8 +217,8 @@ export async function computeTotals(
   let totalSgstPaise = 0;
   let totalIgstPaise = 0;
 
-  const linesCount = cart.lines.length;
-  cart.lines.forEach((line, idx) => {
+  const linesCount = pricedLines.length;
+  pricedLines.forEach((line, idx) => {
     const lineSubtotal = line.lineTotalPaise;
     let lineDiscount = 0;
     if (cart.subtotalPaise > 0) {
@@ -211,7 +252,7 @@ export async function computeTotals(
     taxPaise: totalTaxPaise,
     gst: {
       ratePct: totalTaxableValuePaise > 0 ? Math.round((totalTaxPaise * 100) / totalTaxableValuePaise) : 18,
-      hsn: linesCount === 1 ? (cart.lines[0]?.tax?.hsn ?? "7308") : "MULTIPLE",
+      hsn: linesCount === 1 ? (pricedLines[0]?.tax?.hsn ?? "7308") : "MULTIPLE",
       taxPaise: totalTaxPaise,
       cgstPaise: totalCgstPaise,
       sgstPaise: totalSgstPaise,
@@ -222,7 +263,9 @@ export async function computeTotals(
     etaMinutes: svc.etaMinutes,
     serviceable: svc.serviceable,
     placeOfSupplyState: supplyState,
-    unavailableLines: await unavailableAt(pincode, cart),
+    unavailableLines: unavailableItems.map((l) => l.title),
+    unavailableItems,
+    lines: cart.lines,
     /*
        Two gates, and both must open.
 
@@ -360,7 +403,7 @@ export async function placeOrder(params: {
     throw new Error("ADDRESS_NOT_FOUND");
   }
 
-  const cart = await getCartSummary(userId, null);
+  const cart = await getCartSummary(userId, null, { pincode: address.pincode });
   if (cart.lines.length === 0) {
     metric.end("place_order_cart_empty");
     throw new Error("CART_EMPTY");
@@ -381,6 +424,15 @@ export async function placeOrder(params: {
   if (paymentMethod === "cod" && !totals.codAllowed) {
     metric.end("place_order_cod_unavailable");
     throw new Error("COD_UNAVAILABLE");
+  }
+
+  /* Something in the basket cannot be supplied in full at this site. The summary
+     prices the smaller quantity, so without this the order would be placed for
+     fewer than the customer asked for (or fail after a gateway order existed).
+     First, because it also changes the total and the coupon: it is the reason. */
+  if (totals.unavailableItems.length > 0) {
+    metric.end("place_order_out_of_stock");
+    throw new Error(`OUT_OF_STOCK:${totals.unavailableLines.join(", ")}`);
   }
 
   /* E6: a coupon the customer applied no longer qualifies (expired, switched

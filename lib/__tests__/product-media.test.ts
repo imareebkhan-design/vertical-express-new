@@ -58,7 +58,7 @@ test("the product pages frame photos square on white, not in a tinted panel", ()
   assert.match(gallery, /showsPhoto && PRODUCT_PHOTO_SURFACE/);
   assert.doesNotMatch(gallery, /h-\[360px\]/, "the old fixed-height wide panel");
   const phone = readFileSync(join(ROOT, "mobile/product/mobile-product-view.tsx"), "utf8");
-  assert.match(phone, /product\.images\.length > 0 \? PRODUCT_PHOTO_SURFACE : "bg-tile"/);
+  assert.match(phone, /photos\.length > 0 \? PRODUCT_PHOTO_SURFACE : "bg-tile"/);
   assert.doesNotMatch(phone, /snap-center p-6/, "the slide's own padding");
 });
 

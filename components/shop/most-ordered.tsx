@@ -36,7 +36,7 @@ export function MostOrdered({
         <Link
           href={`/category/${slug}?sort=popular`}
           /* -m/p: a hit area of at least 24 px (WCAG 2.5.8) without moving the text. */
-          className="-m-1.5 p-1.5 text-[11px] font-bold text-ink no-underline"
+          className="-m-1.5 p-1.5 text-xs font-bold text-ink no-underline"
         >
           See all
         </Link>

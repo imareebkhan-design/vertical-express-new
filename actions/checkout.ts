@@ -28,7 +28,7 @@ export async function getCheckoutTotals(
 ): Promise<ActionResult<CheckoutTotals>> {
   const userId = await getAuthUserId();
   if (!userId) return fail("UNAUTHENTICATED", "Please log in to checkout");
-  const cart = await getCartSummary(userId, null);
+  const cart = await getCartSummary(userId, null, { pincode });
   if (cart.lines.length === 0) return fail("CONFLICT", "Your cart is empty");
   return succeed(await computeTotals(cart, pincode, null, couponCode, userId, wantsExpress));
 }
@@ -37,7 +37,7 @@ export async function getCheckoutTotals(
 export async function validateCoupon(code: string, pincode: string): Promise<ActionResult<CheckoutTotals>> {
   const userId = await getAuthUserId();
   if (!userId) return fail("UNAUTHENTICATED", "Please log in to use coupons");
-  const cart = await getCartSummary(userId, null);
+  const cart = await getCartSummary(userId, null, { pincode });
   if (cart.lines.length === 0) return fail("CONFLICT", "Your cart is empty");
   /* Ask the eligibility rules directly rather than inferring failure from a
      zero discount. The old check — "no discount and delivery still charged" —

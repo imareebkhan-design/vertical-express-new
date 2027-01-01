@@ -5,10 +5,11 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FileText, Loader2, RotateCcw, XCircle } from "lucide-react";
-import { cancelOrder, reorder, retryOrderPayment, checkPaymentStatus } from "@/actions/orders";
+import { cancelOrder, retryOrderPayment, checkPaymentStatus } from "@/actions/orders";
 import { PaymentStatusNotice } from "@/components/shop/payment-status-notice";
 import { confirmRazorpayPayment } from "@/actions/checkout";
 import { useCart } from "@/hooks/use-cart";
+import { useReorder } from "@/hooks/use-reorder";
 import { Button } from "@/components/ui/button";
 import { CONTACT } from "@/lib/data";
 import type { CancelState } from "@/lib/order-display";
@@ -56,18 +57,7 @@ export function OrderActions({
     });
   };
 
-  const doReorder = () => {
-    setError(null);
-    startTransition(async () => {
-      const res = await reorder(orderNo);
-      if (!res.ok) {
-        setError(res.error.message);
-        return;
-      }
-      await refresh();
-      router.push("/cart");
-    });
-  };
+  const { doReorder, reordering, reorderError } = useReorder(orderNo);
 
   const rzOpen = useRef(false);
   const [paymentCheckRevision, setPaymentCheckRevision] = useState(0);
@@ -167,8 +157,8 @@ export function OrderActions({
       )}
       <div className="flex flex-wrap gap-3">
         {orderingOpen && (
-        <Button variant="outline" onClick={doReorder} disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-4" />} Reorder
+        <Button variant="outline" onClick={doReorder} disabled={pending || reordering}>
+          {reordering ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-4" />} Reorder
         </Button>
         )}
         <Link href={`/account/orders/${orderNo}/invoice`} target="_blank">
@@ -185,7 +175,7 @@ export function OrderActions({
 
       {confirming && (
         <div className="rounded-card border border-danger/30 bg-danger/5 p-4">
-          <p className="text-sm font-bold text-ink">Cancel this order? Stock will be immediately released.</p>
+          <p className="text-sm font-bold text-ink">Cancel this order? This cannot be undone.</p>
           <div className="mt-3 flex gap-2">
             <Button variant="dark" size="sm" onClick={doCancel} disabled={pending}>
               {pending ? <Loader2 className="animate-spin" /> : "Yes, cancel"}
@@ -211,7 +201,7 @@ export function OrderActions({
         </p>
       )}
 
-      {error && <p className="text-sm font-bold text-danger">{error}</p>}
+      {(error ?? reorderError) && <p role="alert" className="text-sm font-bold text-danger">{error ?? reorderError}</p>}
     </div>
   );
 }

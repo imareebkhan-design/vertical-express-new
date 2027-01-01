@@ -2,8 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, ShoppingCart } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
+import { tierPrice } from "@/lib/tier-price";
+import { QuantityStepper } from "@/components/shop/quantity-stepper";
+import { lineLabel } from "@/lib/variant-label";
 import { formatPaise } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { ProductDetail } from "@/lib/services/catalog";
@@ -35,10 +38,7 @@ export function PdpActions({ product }: { product: ProductDetail }) {
   // Resolve the unit price for the current quantity against the bulk ladder.
   const unitPaise = useMemo(() => {
     if (!variant) return 0;
-    const applicable = [...variant.bulkTiers]
-      .filter((t) => qty >= t.minQty)
-      .sort((a, b) => b.minQty - a.minQty)[0];
-    return applicable?.pricePaise ?? variant.pricePaise;
+    return tierPrice(variant.pricePaise, variant.bulkTiers, qty).unitPaise;
   }, [variant, qty]);
 
   /* COMMERCE_MODE=catalogue: the price stays as published, the cart controls
@@ -78,6 +78,7 @@ export function PdpActions({ product }: { product: ProductDetail }) {
 
   const hasDiscount = variant.compareAtPaise != null && variant.compareAtPaise > variant.pricePaise;
   const lineTotal = unitPaise * qty;
+  const label = lineLabel({ title: product.title, variantName: variant.name });
 
   const handleAdd = async () => {
     const ok = await addItem(variant.id, qty, product.title);
@@ -98,12 +99,12 @@ export function PdpActions({ product }: { product: ProductDetail }) {
           {formatPaise(unitPaise)}
         </span>
         {hasDiscount && (
-          <s className="text-lg font-semibold tabular-nums text-ink-300">
+          <s className="text-lg font-semibold tabular-nums text-ink-500">
             {formatPaise(variant.compareAtPaise!)}
           </s>
         )}
         {off !== null && (
-          <span className="inline-flex h-[19px] items-center rounded-full bg-amber-soft px-[7px] text-[10px] font-extrabold text-ink">
+          <span className="inline-flex h-[19px] items-center rounded-full bg-amber-soft px-[7px] text-xs font-extrabold text-ink">
             {off}% off
           </span>
         )}
@@ -128,11 +129,14 @@ export function PdpActions({ product }: { product: ProductDetail }) {
           {product.variants.map((v) => (
             <button
               key={v.id}
+              type="button"
               onClick={() => setVariantId(v.id)}
+              aria-pressed={v.id === variantId}
+              aria-label={v.inStock ? undefined : `${v.name}, out of stock`}
               className={cn(
-                "rounded-full px-4 py-2 text-sm font-bold transition-colors duration-200",
+                "min-h-11 rounded-full px-4 py-2 text-sm font-bold transition-colors duration-200",
                 v.id === variantId ? "bg-ink text-white" : "bg-chip text-ink hover:bg-hush",
-                !v.inStock && "line-through opacity-55"
+                !v.inStock && v.id !== variantId && "text-ink-500 line-through"
               )}
             >
               {v.name}
@@ -150,27 +154,7 @@ export function PdpActions({ product }: { product: ProductDetail }) {
 
       {/* Qty + add (desktop) */}
       <div className="hidden items-center gap-3 sm:flex">
-        <div className="flex items-center rounded-[8px] border border-neutral-200 bg-surface-soft/40">
-          <button
-            onClick={() => setQty((q) => Math.max(1, q - 1))}
-            disabled={soldOut}
-            className="grid size-11 cursor-pointer place-items-center rounded-l-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label="Decrease quantity"
-          >
-            <Minus className="size-4" />
-          </button>
-          <span className="w-12 text-center text-base font-extrabold" aria-live="polite">
-            {qty}
-          </span>
-          <button
-            onClick={() => setQty((q) => Math.min(999, q + 1))}
-            disabled={soldOut}
-            className="grid size-11 cursor-pointer place-items-center rounded-r-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label="Increase quantity"
-          >
-            <Plus className="size-4" />
-          </button>
-        </div>
+        <QuantityStepper value={qty} label={label} onChange={setQty} disabled={soldOut} />
         <motion.button
           whileTap={soldOut ? undefined : { scale: 0.95 }}
           onClick={handleAdd}
@@ -189,25 +173,7 @@ export function PdpActions({ product }: { product: ProductDetail }) {
 
       {/* Sticky mobile action bar */}
       <div className="fixed inset-x-0 bottom-20 z-30 flex items-center gap-3 border-t border-hairline-border bg-white/90 backdrop-blur-md p-3 shadow-[0_-4px_12px_rgba(17,17,17,0.08)] sm:hidden">
-        <div className="flex items-center rounded-[8px] border border-neutral-200 bg-surface-soft/40">
-          <button
-            onClick={() => setQty((q) => Math.max(1, q - 1))}
-            disabled={soldOut}
-            className="grid size-10 cursor-pointer place-items-center rounded-l-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label="Decrease quantity"
-          >
-            <Minus className="size-4" />
-          </button>
-          <span className="w-9 text-center text-sm font-extrabold">{qty}</span>
-          <button
-            onClick={() => setQty((q) => Math.min(999, q + 1))}
-            disabled={soldOut}
-            className="grid size-10 cursor-pointer place-items-center rounded-r-[8px] transition-colors hover:bg-neutral-200 active:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-40"
-            aria-label="Increase quantity"
-          >
-            <Plus className="size-4" />
-          </button>
-        </div>
+        <QuantityStepper value={qty} label={label} onChange={setQty} disabled={soldOut} />
         <motion.button
           whileTap={soldOut ? undefined : { scale: 0.95 }}
           onClick={handleAdd}

@@ -62,6 +62,7 @@ import {
 } from "@/lib/services/orders";
 import { classifyPlaceOrderError } from "@/lib/checkout-errors";
 import { attributeConfigFor } from "@/lib/catalog-attributes";
+import { orderFilterFrom } from "@/lib/order-filters";
 import { addressInputSchema, pincodeSchema } from "@/lib/validators";
 import { z } from "zod";
 
@@ -168,6 +169,7 @@ export async function handleListProducts(request: Request): Promise<NextResponse
     const query: CatalogQuery = {
       categorySlug,
       attrs,
+      inStock: p.get("stock") === "in" || undefined,
       brandSlugs: brandSlugs?.length ? brandSlugs : undefined,
       search: p.get("q")?.trim() || undefined,
       sort: SORTS.includes(sort as CatalogSort) ? (sort as CatalogSort) : undefined,
@@ -364,9 +366,9 @@ export async function handleGetCart(request: Request, deps: ApiDeps = {}): Promi
   );
 }
 
-const qtySchema = z.object({ qty: z.number().int().min(0).max(999) });
+const qtySchema = z.object({ qty: z.number().int().min(0).max(999), pincode: pincodeSchema.optional() });
 
-/** PATCH /api/v1/cart/items/:itemId  { qty } — 0 removes. */
+/** PATCH /api/v1/cart/items/:itemId  { qty, pincode? } — 0 removes; `pincode` is the chosen delivery site. */
 export async function handleUpdateCartItem(
   request: Request,
   itemId: string,
@@ -376,7 +378,7 @@ export async function handleUpdateCartItem(
     const body = qtySchema.safeParse(await readJson(request));
     if (!body.success) return apiFail("VALIDATION", "Invalid quantity", { field: "qty" });
     try {
-      const res = await updateItemQty(userId, null, itemId, body.data.qty);
+      const res = await updateItemQty(userId, null, itemId, body.data.qty, body.data.pincode);
       return apiOk({ ...res, summary: withShipments(res.summary) });
     } catch (error) {
       captureException(error, { itemId });
@@ -632,7 +634,7 @@ export async function handleCheckoutTotals(request: Request, deps: ApiDeps = {})
   return withApiUser(request, "co-totals", deps, async ({ userId }) => {
     const body = totalsSchema.safeParse(await readJson(request));
     if (!body.success) return apiFail("VALIDATION", "Invalid checkout request", { field: body.error.issues[0]?.path[0]?.toString() });
-    const cart = await getCartSummary(userId, null);
+    const cart = await getCartSummary(userId, null, { pincode: body.data.pincode });
     if (cart.lines.length === 0) return apiFail("CONFLICT", "Your cart is empty");
     /* Requested, not granted — `computeTotals` re-resolves express. */
     return apiOk(
@@ -662,7 +664,7 @@ export async function handleValidateCoupon(request: Request, deps: ApiDeps = {})
   return withApiUser(request, "coupon-validate", deps, async ({ userId }) => {
     const body = couponValidateSchema.safeParse(await readJson(request));
     if (!body.success) return apiFail("VALIDATION", "Invalid request", { field: body.error.issues[0]?.path[0]?.toString() });
-    const cart = await getCartSummary(userId, null);
+    const cart = await getCartSummary(userId, null, { pincode: body.data.pincode });
     if (cart.lines.length === 0) return apiFail("CONFLICT", "Your cart is empty");
     const decision = await resolveCoupon({ code: body.data.code, subtotalPaise: cart.subtotalPaise, userId });
     if (!decision.ok) return apiFail("VALIDATION", refusalMessage(decision.reason));
@@ -849,8 +851,10 @@ function orderDto(o: OrderWithDetails, opts: { detail: boolean }) {
 /** GET /api/v1/orders?page= */
 export async function handleListOrders(request: Request, deps: ApiDeps = {}): Promise<NextResponse> {
   return withApiUser(request, "ord-list", deps, async ({ userId }) => {
-    const page = Number(new URL(request.url).searchParams.get("page") ?? "1");
-    const res = await listOrders(userId, Number.isInteger(page) && page >= 1 ? page : 1, 20);
+    const params = new URL(request.url).searchParams;
+    const page = Number(params.get("page") ?? "1");
+    /* Additive: `status` = active | delivered | cancelled; anything else lists all. */
+    const res = await listOrders(userId, Number.isInteger(page) && page >= 1 ? page : 1, 20, orderFilterFrom(params.get("status")));
     return apiOk({
       total: res.total,
       page: res.page,
@@ -1049,14 +1053,16 @@ async function cancelledByThisRequestKind(userId: string, orderNo: string): Prom
  */
 export async function handleReorder(request: Request, orderNo: string, deps: ApiDeps = {}): Promise<NextResponse> {
   return withApiUser(request, "ord-reorder", deps, async ({ userId }) => {
+    let result;
     try {
-      await reorder(userId, orderNo);
+      result = await reorder(userId, orderNo);
     } catch (e) {
       if (e instanceof Error && e.message === "NOT_FOUND") return apiFail("NOT_FOUND", "Order not found");
       if (e instanceof Error && e.message === ORDERING_CLOSED) return apiFail("ORDERING_CLOSED", ORDERING_CLOSED_MESSAGE);
       captureException(e, { route: "reorder" });
       return apiFail("CONFLICT", "Could not add those items to your cart");
     }
-    return apiOk(withShipments(await getCartSummary(userId, null)));
+    /* Additive: names what was not added and what changed price. */
+    return apiOk({ ...withShipments(await getCartSummary(userId, null)), reorder: result });
   });
 }

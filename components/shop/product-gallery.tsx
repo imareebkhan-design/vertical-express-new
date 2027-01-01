@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   CategoryGlyph,
+  ProductPanel,
   categoryTint,
   glyphFor,
   isGenericPlaceholder,
@@ -52,9 +53,8 @@ export function ProductGallery({
             onError={() => setFailed((f) => ({ ...f, [active]: true }))}
           />
         ) : (
-          <div role="img" aria-label={title} className="grid size-full place-items-center">
-            <CategoryGlyph name={glyphFor(categorySlug)} className="size-32" />
-          </div>
+          /* The category's picture, labelled as representative: the same stand-in the phone page and the cards show. */
+          <ProductPanel categorySlug={categorySlug} label={title} className="size-full" glyphClassName="size-32" />
         )}
       </motion.div>
 

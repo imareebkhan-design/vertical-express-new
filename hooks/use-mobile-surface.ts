@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 /**
  * The design treats mobile web and the app as the same product: below this width
@@ -11,38 +11,26 @@ export const MOBILE_SURFACE_MAX_PX = 768;
 
 const QUERY = `(max-width: ${MOBILE_SURFACE_MAX_PX - 0.02}px)`;
 
-export interface MobileSurface {
-  /**
-   * False until the first client effect has run. The viewport is unknowable on
-   * the server, so callers render their loader while this is false rather than
-   * guessing — that keeps the media query out of SSR and avoids both a
-   * hydration mismatch and a desktop-to-mobile layout flash.
-   */
-  ready: boolean;
-  /** Render the app-language view: inside the native shell, or on a narrow viewport. */
-  isMobile: boolean;
+function subscribe(onChange: () => void) {
+  // Fires on resize and rotation, so a desktop window dragged narrow gets the
+  // mobile view and back again without a reload.
+  const mql = window.matchMedia(QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
 }
 
+const isNarrow = () => window.matchMedia(QUERY).matches;
+
 /**
- * Decides which surface a page should render.
+ * Whether to render the app-language view: inside the native shell, or on a
+ * narrow viewport. Pages read the answer as `useNativeShell().isMobile`.
  *
- * Takes `isNative` as an argument rather than reading it from context so that
- * `NativeShellProvider` — which supplies that context — can use this hook too
- * without a circular import.
+ * The viewport is unknowable on the server, so `phoneFirst` is the server's
+ * guess from the request (lib/first-layout.ts). The server renders it and
+ * hydration expects it, so the two always match; React then re-renders with the
+ * measured width if the guess was wrong.
  */
-export function useMobileSurface(isNative: boolean): MobileSurface {
-  const [surface, setSurface] = useState<MobileSurface>({ ready: false, isMobile: false });
-
-  useEffect(() => {
-    const mql = window.matchMedia(QUERY);
-    // Re-runs on resize and rotation, so a desktop window dragged narrow gets
-    // the mobile view and back again without a reload.
-    const sync = () => setSurface({ ready: true, isMobile: isNative || mql.matches });
-
-    sync();
-    mql.addEventListener("change", sync);
-    return () => mql.removeEventListener("change", sync);
-  }, [isNative]);
-
-  return surface;
+export function useMobileSurface(isNative: boolean, phoneFirst: boolean): boolean {
+  const narrow = useSyncExternalStore(subscribe, isNarrow, () => phoneFirst);
+  return isNative || narrow;
 }

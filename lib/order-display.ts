@@ -13,6 +13,10 @@ import { formatPaise } from "@/lib/money";
 /** Any `Shipment.speedClass` — only "express" carries the checkout quote. */
 type SpeedClass = string;
 
+/** Whether the tracking page has something to show: goods exist and the order is still on its way. */
+export const canTrack = (status: string, shipments: number): boolean =>
+  shipments > 0 && ["confirmed", "packed", "out_for_delivery"].includes(status);
+
 /* ------------------------------------------------------------------ cancel */
 
 export interface CancelInput {

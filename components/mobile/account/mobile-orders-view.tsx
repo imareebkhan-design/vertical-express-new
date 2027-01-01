@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, RefreshCw, ChevronRight, Package, Calendar } from "lucide-react";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
+import { ORDER_FILTERS, ordersHref, type OrderFilter } from "@/lib/order-filters";
 import { itemCountLabel } from "@/lib/order-display";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { OrderStatusBadge } from "@/components/account/order-status-badge";
@@ -15,16 +17,12 @@ interface MobileOrdersViewProps {
   initialOrders: any[];
   initialPage: number;
   totalPages: number;
+  filter: OrderFilter;
 }
 
-type OrderTab = "active" | "delivered" | "cancelled";
-
-const ACTIVE_STATUSES = ["pending_payment", "confirmed", "packed", "out_for_delivery"];
-
-export function MobileOrdersView({ initialOrders, initialPage, totalPages }: MobileOrdersViewProps) {
+export function MobileOrdersView({ initialOrders, initialPage, totalPages, filter }: MobileOrdersViewProps) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<OrderTab>("active");
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -41,23 +39,7 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages }: Mob
     }, 1000);
   };
 
-  const handleTabChange = (tab: OrderTab) => {
-    triggerHaptic("light");
-    setActiveTab(tab);
-  };
-
   if (!mounted) return <div className="min-h-screen bg-surface" />;
-
-  // Filter orders based on active tab
-  const filteredOrders = initialOrders.filter((order) => {
-    if (activeTab === "active") {
-      return ACTIVE_STATUSES.includes(order.status);
-    } else if (activeTab === "delivered") {
-      return order.status === "delivered";
-    } else {
-      return order.status === "cancelled";
-    }
-  });
 
   return (
     <div className="flex flex-col min-h-screen bg-surface pb-16 overflow-x-hidden">
@@ -65,11 +47,13 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages }: Mob
       <div className="native-header sticky top-0 z-30 flex items-center justify-between border-b border-mist/20 bg-surface/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top,12px)+6px)] backdrop-blur-md shadow-xs">
         <div className="flex items-center gap-3">
           <button
+            type="button"
+            aria-label="Back"
             onClick={() => {
               triggerHaptic("light");
               router.back();
             }}
-            className="flex size-9 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
+            className="flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35"
           >
             <ArrowLeft className="size-4.5" />
           </button>
@@ -78,10 +62,10 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages }: Mob
         <button
           onClick={handleRefresh}
           className={cn(
-            "flex size-8 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
+            "flex size-11 items-center justify-center rounded-full bg-mist/20 text-ink active:bg-mist/35",
             refreshing ? "animate-spin text-brand-deep" : ""
           )}
-          title="Refresh List"
+          aria-label="Refresh orders"
         >
           <RefreshCw className="size-3.5" />
         </button>
@@ -89,29 +73,30 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages }: Mob
 
       {/* Tab Selectors */}
       <div className="flex border-b border-mist/10 bg-white px-2 py-1 sticky top-[calc(env(safe-area-inset-top,12px)+48px)] z-20 shadow-2xs">
-        {(["active", "delivered", "cancelled"] as OrderTab[]).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => handleTabChange(tab)}
+        {(Object.keys(ORDER_FILTERS) as OrderFilter[]).map((f) => (
+          <Link
+            key={f}
+            href={ordersHref(f)}
+            replace
+            aria-current={f === filter ? "page" : undefined}
             className={cn(
-              "flex-1 py-3 text-xs font-extrabold text-center border-b-2 transition-all capitalize leading-none",
-              activeTab === tab
-                ? "border-brand-deep text-brand-deep" :"border-transparent text-ink/45 hover:text-ink/65"
+              "flex min-h-11 flex-1 items-center justify-center border-b-2 text-[13px] font-bold",
+              f === filter ? "border-ink text-ink" : "border-transparent text-ink-700"
             )}
           >
-            {tab}
-          </button>
+            {ORDER_FILTERS[f].label}
+          </Link>
         ))}
       </div>
 
       {/* Orders List Content */}
       <div className="flex-1 p-4">
-        {filteredOrders.length === 0 ? (
+        {initialOrders.length === 0 ? (
           <div className="rounded-2xl border border-mist/15 bg-white p-12 text-center shadow-2xs flex flex-col items-center justify-center min-h-[40vh]">
             <Package className="size-12 text-ink/15 mb-3" strokeWidth={1.2} />
-            <h3 className="text-sm font-extrabold text-ink">No orders found</h3>
-            <p className="text-[11px] text-ink/40 font-semibold mt-1 max-w-xs mx-auto leading-relaxed">
-              There are no orders listed under this category at the moment.
+            <h3 className="text-sm font-extrabold text-ink">{filter === "all" ? "No orders yet" : `No ${ORDER_FILTERS[filter].label.toLowerCase()} orders`}</h3>
+            <p className="text-xs text-ink/70 font-semibold mt-1 max-w-xs mx-auto leading-relaxed">
+              {filter === "all" ? "Your orders and their status will be here." : "Your other orders are under All."}
             </p>
             <Link
               href="/categories"
@@ -123,7 +108,7 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages }: Mob
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredOrders.map((order) => (
+            {initialOrders.map((order) => (
               <div key={order.id} className="rounded-2xl border border-mist/15 bg-white p-4 shadow-2xs">
                 <Link
                   href={`/account/orders/${order.orderNo}`}
@@ -149,17 +134,18 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages }: Mob
                       </span>
                     ))}
                     {order.items.length > 4 && (
-                      <div className="size-11 rounded-lg border-2 border-white bg-mist/20 flex items-center justify-center text-[10px] font-extrabold text-ink/65 z-10">
+                      <div className="size-11 rounded-lg border-2 border-white bg-mist/20 flex items-center justify-center text-xs font-extrabold text-ink/65 z-10">
                         +{order.items.length - 4}
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-mist/10 pt-3 text-[10px] font-semibold text-ink/45">
+                  <div className="flex items-center justify-between border-t border-mist/10 pt-3 text-xs font-semibold text-ink/70">
                     <div className="flex items-center gap-1">
                       <Calendar className="size-3.5" />
                       <span>
                         {new Date(order.placedAt).toLocaleDateString("en-IN", {
+                          timeZone: IST_ZONE,
                           day: "numeric",
                           month: "short",
                         })}
@@ -188,7 +174,7 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages }: Mob
                   key={p}
                   onClick={() => {
                     triggerHaptic("light");
-                    router.push(`/account/orders?page=${p}`);
+                    router.push(ordersHref(filter, p));
                   }}
                   className={cn(
                     "grid size-9 place-items-center rounded-full text-xs font-extrabold transition-all border",

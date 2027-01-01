@@ -37,7 +37,7 @@ export function TrendingSrinagar({
   return (
     <section
       aria-labelledby="trending-srinagar"
-      className={compact ? "ve-reveal pt-6" : "ve-reveal mx-auto max-w-[1200px] px-6 pt-14"}
+      className={compact ? "pt-6" : "mx-auto max-w-[1200px] px-6 pt-14"}
     >
       <h2
         id="trending-srinagar"
@@ -80,7 +80,7 @@ export function TrendingSrinagar({
                     <Link
                       key={c.slug}
                       href={`/category/${c.slug}`}
-                      className="inline-flex min-h-8 items-center gap-0.5 rounded-full bg-chip px-3 text-[11.5px] font-bold text-ink no-underline transition-colors hover:bg-hush"
+                      className="inline-flex min-h-8 items-center gap-0.5 rounded-full bg-chip px-3 text-xs font-bold text-ink no-underline transition-colors hover:bg-hush"
                     >
                       {c.label}
                       <ChevronRight className="size-3" aria-hidden />

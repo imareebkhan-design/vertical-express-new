@@ -399,4 +399,18 @@ test("after an order: returning customer, order carries slug + site, detail carr
   const refill = await json(await handleReorder(req("POST", "/x", { token: TOKEN_A }), orderNo, { verify }));
   assert.equal(refill.status, 200);
   assert.equal(refill.body.data.count, 2);
+  assert.deepEqual(refill.body.data.reorder, { added: 1, skipped: [], repriced: [] });
+
+  /* An item no longer sold is named, never dropped in silence, and never added. */
+  await db.productVariant.update({ where: { id: variantId }, data: { isActive: false } });
+  try {
+    const none = await json(await handleReorder(req("POST", "/x", { token: TOKEN_A }), orderNo, { verify }));
+    assert.equal(none.body.data.reorder.added, 0);
+    assert.equal(none.body.data.reorder.skipped.length, 1);
+  } finally {
+    await db.productVariant.update({ where: { id: variantId }, data: { isActive: true } });
+  }
+
+  const tab = async (status: string) => (await json(await handleListOrders(req("GET", `/x?status=${status}`, { token: TOKEN_A }), { verify }))).body.data.total;
+  assert.deepEqual([await tab("active"), await tab("delivered"), await tab("bogus")], [1, 0, 1]);
 });

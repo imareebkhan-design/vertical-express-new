@@ -1,5 +1,71 @@
 # Known Issues — Vertical Express
 
+## ISS-120 — Phones and desktops wait for scripts before any page content appears
+
+**Status:** FIXED on `claude/server-first-layout` (2 Jan 2027); not merged or deployed.
+**Severity:** P1 for slow connections. **Found:** 30 Dec 2026, performance measurement.
+
+Every `*-switcher.tsx` returned `PageLoader` until the browser had run the page's scripts and measured
+the screen, so the server's HTML carried no headings, products or prices.
+
+**Fix.** The root layout guesses phone or desktop from `Sec-CH-UA-Mobile`, else the user agent
+(`lib/first-layout.ts`, `lib/phone-request.ts`), and every switcher draws that layout on the server. The
+browser then measures the screen and redraws if the guess was wrong (`hooks/use-mobile-surface.ts`), so
+the HTML and hydration always agree. `PageLoader` is gone.
+
+**Result** (emulated phone: 390 px, 1.4 Mbit/s, 150 ms, 4x CPU slowdown; catalogue mode, local data):
+
+| Time to first product (product page: heading) | Before | Right guess | Wrong guess |
+|---|---|---|---|
+| Home | 4.0 s | 1.0 s | 1.0 s |
+| Category | 4.0 s | 1.0 s | 1.0 s |
+| Product | 4.0 s | 1.0 s | 1.5 s |
+
+Layout shift on those pages and search is 0 to 0.003. On a wrong guess (a desktop browser narrower than
+768 px) the largest image lands later than before: 5.0 s against 3.9 s on the product page.
+
+**Caching.** No change: every customer page was already rendered per request (`connection()` in
+`components/shop/category-nav-root.tsx`) and sent `private, no-store`, so one visitor's layout cannot
+reach another. If these pages are ever cached, the guess must be part of the cache key.
+
+**Native shell.** The app lock and onboarding are decided in the browser, after the server's HTML. An
+inline script (`lib/native/shell-cover.ts`) hides the page until they are. Checked in a browser with a
+simulated shell, not on a device.
+
+Tests: `components/mobile/__tests__/first-layout.test.tsx`, `lib/__tests__/phone-request.test.ts`.
+
+**Seen while checking, present before this change and not fixed here.** The cart and checkout pages shift
+(up to 0.63) on wide screens, when the loading skeleton gives way to the page. Opening the confirmation
+address of an order that is no longer `confirmed` redirects correctly but logs React error 310.
+
+## ISS-119 — Checkout lost orders, hid shortages and changed the payment method
+
+**Status:** FIXED on `claude/product-experience` (30 Dec 2026); not merged or deployed.
+**Severity:** P0/P1. **Found:** 30 Dec 2026 product audit (WEB-01 to WEB-05, WEB-28, WEB-29) and review.
+
+A payment window that could not load left the phone checkout spinning after the order existed. A dropped
+connection while placing fell to the error page with no way to know whether an order was made. Failed
+adds were silent. When cash stopped being allowed the page switched the customer to paying online.
+
+**Fix.** The exact request is kept and only that request can be repeated, with its address, method and
+amount named and every choice frozen meanwhile (`components/shop/checkout/use-place-order.ts`). Items an
+address cannot supply are settled one by one, and no amount is shown until they are. Cash that is no
+longer allowed must be replaced by the customer. A coupon is not dropped because of a quote that prices
+only part of the order. Tests: `components/shop/checkout/__tests__/unconfirmed-order.test.tsx`.
+
+## ISS-118 — Reading a cart reduced its quantities, and quotes used the wrong warehouse
+
+**Status:** FIXED on `claude/product-experience` (30 Dec 2026); not merged or deployed.
+**Severity:** P0. **Found:** 30 Dec 2026 product audit (APP-01, WEB-05).
+
+`getCartSummary` wrote the clamped quantity back whenever stock was short, so opening the cart changed
+an order for 10 bags into 4 without a word, and it stayed 4 after restocking. Totals judged stock at
+the default site rather than the chosen one.
+
+**Fix.** Reads never write. Lines carry `requestedQty` and `availableStock`; quotes and placement use the
+delivery pincode's warehouse; placement refuses until the customer has chosen. See "Additive fields" in
+`docs/API_V1.md` for the effect on older apps.
+
 ## ISS-116 — Reports summed cancelled and unpaid orders, always showed ₹0 refunded, and invented a settlement figure
 
 **Status:** FIXED on `claude/reports-paid-figures` (roadmap C-8, money figures; 16 Nov 2026); review pending.
@@ -3046,7 +3112,7 @@ nothing.
 promise is the single most load-bearing thing on a product card in this market. An empty
 chip is worse than a wrong one. The fix is the confirmed figure, or the placeholder marker
 if the answer is "we do not know yet" — the same treatment now used on the COD ceiling and
-the winter delay in `site-setup-view.tsx`.
+the winter delay in `site-setup-view.tsx` (a view removed on 30 Dec 2026).
 
 **Note.** The design canvas itself shows "60 min" on these chips, so the artboards will need
 the same correction once the real window is known. Matching the canvas here would mean

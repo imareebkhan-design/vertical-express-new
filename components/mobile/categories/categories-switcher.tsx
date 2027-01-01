@@ -4,12 +4,10 @@ import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import type { DirectoryGroup } from "@/lib/category-directory";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
-import { PageLoader } from "@/components/page-loader";
 import { CategoryTile } from "@/components/categories/category-tile";
 
 // Mobile Components
@@ -28,8 +26,7 @@ import { MobileCategoriesView } from "@/components/mobile/categories/mobile-cate
  * page lands on it.
  */
 export function CategoriesSwitcher({ directory }: { directory: DirectoryGroup[] }) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
+  const { isMobile } = useNativeShell();
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -45,10 +42,6 @@ export function CategoriesSwitcher({ directory }: { directory: DirectoryGroup[] 
       }))
       .filter((g) => g.categories.length > 0);
   }, [directory, activeFilter, searchQuery]);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
 
   if (isMobile) {
     return <MobileCategoriesView directory={directory} />;
@@ -108,7 +101,7 @@ export function CategoriesSwitcher({ directory }: { directory: DirectoryGroup[] 
               key={group.key}
               id={group.key}
               aria-labelledby={`all-${group.key}`}
-              className="ve-reveal mx-auto max-w-[1200px] scroll-mt-24 px-6"
+              className="mx-auto max-w-[1200px] scroll-mt-24 px-6"
             >
               <h2 id={`all-${group.key}`} className="mb-5 flex items-baseline gap-2.5 text-[22px] font-bold tracking-[-0.02em] text-ink">
                 <span aria-hidden className="size-3 flex-none self-center rounded-full" style={{ background: group.tint }} />

@@ -13,8 +13,12 @@ import { ProductPanel, isGenericPlaceholder } from "@/components/ui/product-pane
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
 
 export function Deals({ items }: { items: CatalogItem[] }) {
+  /* A "Deals" heading over nothing is filler: with no buyable deal, the section
+     is absent, as "Most ordered" and the Deal of the Day already are. */
+  const shown = items.filter(isPurchasableItem).slice(0, 4);
+  if (shown.length === 0) return null;
   return (
-    <section id="deals" className="ve-reveal pt-14">
+    <section id="deals" className="pt-14">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex items-end justify-between gap-4">
           <h2 className="text-2xl font-extrabold tracking-[-0.025em] text-ink sm:text-[28px]">Deals</h2>
@@ -30,7 +34,7 @@ export function Deals({ items }: { items: CatalogItem[] }) {
 
         {/* 4-Column Grid */}
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {items.filter(isPurchasableItem).slice(0, 4).map((item) => (
+          {shown.map((item) => (
             <DealCard key={item.id} item={item} />
           ))}
         </div>
@@ -80,7 +84,7 @@ function DealCard({ item }: { item: PurchasableCatalogItem }) {
 
         {/* Discount Badge */}
         {discountPercent > 0 && (
-          <div className="absolute left-2.5 top-2.5 flex h-[22px] items-center rounded-chip bg-brand px-2 text-[11px] font-extrabold text-ink">
+          <div className="absolute left-2.5 top-2.5 flex h-[22px] items-center rounded-chip bg-brand px-2 text-xs font-extrabold text-ink">
             {discountPercent}% off
           </div>
         )}
@@ -88,7 +92,7 @@ function DealCard({ item }: { item: PurchasableCatalogItem }) {
         {/* Plus Action Button. COMMERCE_MODE=catalogue: the tile is already a link
             to the product page, where the enquiry form is; it says so instead. */}
         {!orderingOpen ? (
-          <span className="absolute right-2.5 top-2.5 flex h-[34px] items-center rounded-full bg-ink px-3 text-[11px] font-extrabold text-white shadow-card">
+          <span className="absolute right-2.5 top-2.5 flex h-[34px] items-center rounded-full bg-ink px-3 text-xs font-extrabold text-white shadow-card">
             {ENQUIRE_LABEL}
           </span>
         ) : (
@@ -103,7 +107,7 @@ function DealCard({ item }: { item: PurchasableCatalogItem }) {
       </Link>
 
       <div className="flex flex-1 flex-col p-2">
-        <div className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.09em] text-ink-500">{item.brandName}</div>
+        <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.09em] text-ink-500">{item.brandName}</div>
         <Link
           href={`/product/${item.slug}`}
           className="mt-1 line-clamp-2 min-h-10 text-[14px] font-bold leading-5 text-ink no-underline transition-colors hover:text-brand-deep"
@@ -116,7 +120,7 @@ function DealCard({ item }: { item: PurchasableCatalogItem }) {
             <span className="text-[12.5px] font-medium tabular-nums text-ink-500 line-through">{formatINR(mrpPaise / 100)}</span>
           ) : null}
         </div>
-        <div className="mt-0.5 text-[11.5px] font-medium text-ink-500">{item.unitLabel}</div>
+        <div className="mt-0.5 text-xs font-medium text-ink-500">{item.unitLabel}</div>
       </div>
     </div>
   );

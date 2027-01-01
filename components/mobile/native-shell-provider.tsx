@@ -14,10 +14,13 @@ import { MobileTabBar } from "@/components/mobile/navigation/mobile-tab-bar";
 import { showsTabBar } from "@/components/mobile/navigation/tab-bar-visibility";
 import { useCart } from "@/hooks/use-cart";
 import { useMobileSurface } from "@/hooks/use-mobile-surface";
+import { SHELL_COVER_ATTRIBUTE } from "@/lib/native/shell-cover";
 import { useBackStackTracker } from "@/hooks/use-back-or";
 
 interface NativeShellContextType {
   isNative: boolean;
+  /** Draw the app-language layout: native shell or a narrow screen (hooks/use-mobile-surface.ts). */
+  isMobile: boolean;
   pincode: string;
   cityName: string;
   /** A pincode this visitor actually confirmed (this session or a saved one) —
@@ -30,6 +33,7 @@ interface NativeShellContextType {
 
 const NativeShellContext = createContext<NativeShellContextType>({
   isNative: false,
+  isMobile: false,
   pincode: "",
   cityName: "",
   hasChosenLocation: false,
@@ -41,13 +45,21 @@ export function useNativeShell() {
   return useContext(NativeShellContext);
 }
 
-export function NativeShellProvider({ children }: { children: React.ReactNode }) {
+export function NativeShellProvider({
+  children,
+  phoneFirst,
+}: {
+  children: React.ReactNode;
+  /** The server's guess at the layout, from the request (lib/first-layout.ts). */
+  phoneFirst: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   /* Feeds the in-app Back arrows (hooks/use-back-or.ts). */
   useBackStackTracker();
   const [isNative, setIsNative] = useState(false);
-  const { isMobile } = useMobileSurface(isNative);
+  const isMobile = useMobileSurface(isNative, phoneFirst);
+  const [shellRead, setShellRead] = useState(false);
   const cart = useCart();
   const [isOnboarded, setIsOnboarded] = useState(true);
   const [isUnlocked, setIsUnlocked] = useState(true);
@@ -86,9 +98,16 @@ export function NativeShellProvider({ children }: { children: React.ReactNode })
       const bioEnabled = localStorage.getItem("ve_biometric_enabled") === "true";
       setIsUnlocked(!bioEnabled);
     }
+    setShellRead(true);
     // A previously confirmed location is restored by useDeliveryPincode itself,
     // on web and native alike.
   }, []);
+
+  /* The lock or onboarding screen, if any, is now what is drawn: lift the
+     pre-paint cover (lib/native/shell-cover.ts). */
+  useEffect(() => {
+    if (shellRead) document.documentElement.removeAttribute(SHELL_COVER_ATTRIBUTE);
+  }, [shellRead]);
 
   // Listen to Native Platform events (Deep Links, Push, App Lifecycle)
   useEffect(() => {
@@ -190,7 +209,7 @@ export function NativeShellProvider({ children }: { children: React.ReactNode })
           <WifiOff className="size-10" />
         </div>
         <h2 className="text-xl font-extrabold text-ink">Connection Lost</h2>
-        <p className="mt-2 text-sm text-ink/60 max-w-xs leading-relaxed">
+        <p className="mt-2 text-sm text-ink/70 max-w-xs leading-relaxed">
           Please check your network settings. Vertical Express will automatically reconnect when a connection is restored.
         </p>
         <button
@@ -257,7 +276,7 @@ export function NativeShellProvider({ children }: { children: React.ReactNode })
 
   // 4. Render Main Native Shell Wrapper
   return (
-    <NativeShellContext.Provider value={{ isNative, pincode, cityName, hasChosenLocation, locationLabel, openLocationModal }}>
+    <NativeShellContext.Provider value={{ isNative, isMobile, pincode, cityName, hasChosenLocation, locationLabel, openLocationModal }}>
       {isNative ? (
         <div className="flex flex-col min-h-screen bg-surface">
           <main className={`flex-1 w-full ${showTabBar ? "pb-24" : "pb-6"}`}>

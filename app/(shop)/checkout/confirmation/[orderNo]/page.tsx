@@ -25,7 +25,9 @@ export default async function ConfirmationPage({
     getShipmentsForOrder(userId, orderNo),
   ]);
   if (!order) notFound();
-  if (order.status === "pending_payment") redirect(`/account/orders/${orderNo}`);
+  /* "Order placed" is said once, for an order that stands. Anything else has a
+     status of its own to show. */
+  if (order.status !== "confirmed") redirect(`/account/orders/${orderNo}`);
 
   const shipments = (withShipments?.shipments ?? []).map((s) => ({ speedClass: s.speedClass }));
   /* `OrderItem.gstRate` is a Prisma Decimal, which cannot cross into a client

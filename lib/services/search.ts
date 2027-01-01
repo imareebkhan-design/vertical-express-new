@@ -1,6 +1,7 @@
 import { productImageDeliveryUrl } from "@/lib/catalog/image-delivery";
 import "server-only";
 import { db } from "@/lib/db";
+import { specSearch } from "@/lib/services/spec-search";
 import { expandedSearchTerms, matchesSearchName } from "@/lib/search-terms";
 import { catalogListingWhere, approvedImageWhere } from "@/lib/catalog-policy";
 
@@ -34,18 +35,18 @@ export async function getSuggestions(query: string): Promise<SearchSuggestions> 
 
   // Filter short terms at the database before LIMIT: post-filtering a capped
   // result could let unrelated "Accessories" rows crowd out the actual ACC.
-  const eligible = await db.product.findMany({ where: catalogListingWhere(), select: { id: true } });
+  const { eligible, matched } = await specSearch(q, catalogListingWhere());
   const matchingIds = await db.$queryRaw<{ id: string }[]>`
     SELECT p.id FROM products p
     JOIN brands b ON b.id = p.brand_id JOIN categories c ON c.id = p.category_id
-    WHERE p.id = ANY(${eligible.map((p) => p.id)}::uuid[]) AND EXISTS (
+    WHERE p.id = ANY(${eligible}::uuid[]) AND (p.id = ANY(${matched}::uuid[]) OR EXISTS (
       SELECT 1 FROM unnest(${deduplicatedTerms}::text[]) term
       WHERE CASE WHEN char_length(term) <= 3 THEN
         term = ANY(regexp_split_to_array(lower(p.title || ' ' || b.name || ' ' || c.name), '[^a-z0-9]+'))
       ELSE lower(p.title) LIKE '%' || term || '%'
         OR lower(b.name) LIKE '%' || term || '%'
         OR lower(c.name) LIKE '%' || term || '%' END
-    )`;
+    ))`;
   const products = await db.product.findMany({
     where: {
       AND: [catalogListingWhere()],

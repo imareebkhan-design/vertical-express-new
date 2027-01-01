@@ -14,6 +14,7 @@ import { LATE_PAYMENT_MESSAGE } from "@/lib/services/checkout";
 import { type ActionResult, fail, succeed } from "@/lib/validators";
 import { cancelErrorResult } from "@/lib/order-display";
 import { CONTACT } from "@/lib/data";
+import type { ReorderResult } from "@/lib/reorder";
 
 export async function cancelOrder(orderNo: string, reason: string): Promise<ActionResult<null>> {
   const userId = await getAuthUserId();
@@ -35,13 +36,13 @@ export async function cancelOrder(orderNo: string, reason: string): Promise<Acti
   }
 }
 
-export async function reorder(orderNo: string): Promise<ActionResult<null>> {
+export async function reorder(orderNo: string): Promise<ActionResult<ReorderResult>> {
   const userId = await getAuthUserId();
   if (!userId) return fail("UNAUTHENTICATED", "Please log in");
   try {
-    await reorderService(userId, orderNo);
+    const result = await reorderService(userId, orderNo);
     revalidatePath("/cart");
-    return succeed(null);
+    return succeed(result);
   } catch (e) {
     if (e instanceof Error && e.message === ORDERING_CLOSED) return fail(ORDERING_CLOSED, ORDERING_CLOSED_MESSAGE);
     return fail("NOT_FOUND", "Order not found");

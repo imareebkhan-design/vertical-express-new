@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
-import { PageLoader } from "@/components/page-loader";
 import { Logo } from "@/components/ui/logo";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { MobileSignInView } from "@/components/mobile/auth/mobile-sign-in-view";
@@ -24,12 +22,9 @@ import { ProductShowcase } from "@/components/auth/product-showcase";
  */
 
 export function LoginSwitcher({ next }: { next: string }) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
+  const { isNative, isMobile } = useNativeShell();
 
-  if (!ready) return <PageLoader />;
-
-  if (isMobile) return <MobileSignInView next={next} />;
+  if (isMobile) return <MobileSignInView next={next} google={!isNative} />;
 
   return (
     <main id="main-content" className="flex min-h-dvh flex-col bg-canvas lg:flex-row">

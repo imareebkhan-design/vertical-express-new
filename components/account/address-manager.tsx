@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
-import { removeAddress, makeDefaultAddress } from "@/actions/address";
+import { Check, MapPin, Pencil, Plus } from "lucide-react";
+import { makeDefaultAddress } from "@/actions/address";
 import { Button } from "@/components/ui/button";
 import { AddressForm, type AddressFormValues } from "@/components/account/address-form";
+import { DeleteAddress } from "@/components/account/delete-address";
 import { safeNextPath } from "@/lib/safe-next";
 import { returnWithAddress } from "@/lib/checkout-address";
 
@@ -89,12 +90,7 @@ export function AddressManager({ addresses }: { addresses: Address[] }) {
                     <Check className="size-3.5" /> Set default
                   </button>
                 )}
-                <button
-                  onClick={() => startTransition(async () => { await removeAddress(a.id); router.refresh(); })}
-                  className="ml-auto inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-danger hover:underline"
-                >
-                  <Trash2 className="size-3.5" /> Delete
-                </button>
+                <DeleteAddress id={a.id} name={a.name} onDeleted={() => router.refresh()} className="ml-auto" />
               </div>
             </div>
           ))}
