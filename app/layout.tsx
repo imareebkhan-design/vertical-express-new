@@ -21,6 +21,8 @@ const jakarta = localFont({
 
 import { SiteJsonLd } from "@/components/seo/site-jsonld";
 import { CANONICAL_HOST_SCRIPT } from "@/lib/canonical-host";
+import { requestIsPhone } from "@/lib/first-layout";
+import { SHELL_COVER_SCRIPT } from "@/lib/native/shell-cover";
 import { siteIsIndexable } from "@/lib/site-indexing";
 
 export const metadata: Metadata = {
@@ -75,14 +77,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    /* The shell cover script below may add an attribute before hydration. */
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Before anything hydrates: `host.` → `host` (lib/canonical-host.ts). */}
         <script dangerouslySetInnerHTML={{ __html: CANONICAL_HOST_SCRIPT }} />
+        {/* Native shell only: nothing shows before the app lock (lib/native/shell-cover.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: SHELL_COVER_SCRIPT }} />
       </head>
       <body className={`${jakarta.variable} antialiased`}>
         <UatNotice />
@@ -100,7 +105,7 @@ export default function RootLayout({
             <CartProvider>
               {/* Navbar, footer and helper links follow the category directory (ISS-102). */}
               <CategoryNavRoot>
-                <NativeShellProvider>{children}</NativeShellProvider>
+                <NativeShellProvider phoneFirst={await requestIsPhone()}>{children}</NativeShellProvider>
               </CategoryNavRoot>
             </CartProvider>
           </CommerceModeProvider>

@@ -253,6 +253,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Until the native shell has drawn its lock or onboarding screen (lib/native/shell-cover.ts). */
+html[data-shell-cover] body {
+  visibility: hidden;
+}
+
 /* Native App Overrides */
 body.is-native {
   padding-top: 0 !important;

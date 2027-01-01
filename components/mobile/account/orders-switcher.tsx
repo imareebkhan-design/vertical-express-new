@@ -2,7 +2,6 @@
 
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
@@ -10,8 +9,8 @@ import { Footer } from "@/components/sections/footer";
 import { AccountNav } from "@/components/account/account-nav";
 import { OrderStatusBadge } from "@/components/account/order-status-badge";
 import { EmptyState } from "@/components/shop/empty-state";
-import { PageLoader } from "@/components/page-loader";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
 import { ORDER_FILTERS, ordersHref, type OrderFilter } from "@/lib/order-filters";
 import { itemCountLabel } from "@/lib/order-display";
 import { ChevronRight } from "lucide-react";
@@ -29,12 +28,7 @@ interface OrdersSwitcherProps {
 }
 
 export function OrdersSwitcher({ orders, page, pages, filter }: OrdersSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return <MobileOrdersView initialOrders={orders} initialPage={page} totalPages={pages} filter={filter} />;
@@ -95,7 +89,7 @@ export function OrdersSwitcher({ orders, page, pages, filter }: OrdersSwitcherPr
                           <OrderStatusBadge status={o.status} />
                         </div>
                         <p className="mt-0.5 text-xs font-semibold text-neutral-500">
-                          {new Date(o.placedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+                          {new Date(o.placedAt).toLocaleDateString("en-IN", { timeZone: IST_ZONE, day: "numeric", month: "short", year: "numeric" })} ·{" "}
                           {itemCountLabel(o.items)} · {formatPaise(o.totalPaise)}
                         </p>
                       </div>

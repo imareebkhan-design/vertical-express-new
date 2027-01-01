@@ -2,6 +2,7 @@
 
 import { Wallet, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
 import { isWalletCredit } from "@/lib/wallet-tx";
 
 interface Transaction {
@@ -77,6 +78,7 @@ export function WalletView({ balancePaise, transactions }: WalletViewProps) {
                       </p>
                       <p className="text-xs font-semibold text-neutral-500">
                         {new Date(tx.createdAt).toLocaleDateString("en-IN", {
+                          timeZone: IST_ZONE,
                           day: "numeric",
                           month: "short",
                           year: "numeric",
@@ -84,6 +86,7 @@ export function WalletView({ balancePaise, transactions }: WalletViewProps) {
                         {tx.expiresAt && (
                           <span className="ml-2 text-neutral-500">
                             · Expires: {new Date(tx.expiresAt).toLocaleDateString("en-IN", {
+                              timeZone: IST_ZONE,
                               day: "numeric",
                               month: "short",
                             })}

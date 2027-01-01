@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, TrendingUp, TrendingDown, RefreshCw } from "lucide-react";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { cn } from "@/lib/utils";
 import { isWalletCredit } from "@/lib/wallet-tx";
@@ -125,6 +126,7 @@ export function MobileWalletView({ balancePaise, transactions }: MobileWalletVie
                         </p>
                         <span className="text-xs text-ink/70 font-semibold mt-1 block">
                           {new Date(t.createdAt).toLocaleDateString("en-IN", {
+                            timeZone: IST_ZONE,
                             day: "numeric",
                             month: "short",
                             year: "numeric",

@@ -18,6 +18,7 @@ import {
   Truck,
 } from "lucide-react";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
 import { triggerHaptic } from "@/lib/native/haptics";
 import { cancelOrder, retryOrderPayment, checkPaymentStatus } from "@/actions/orders";
 import { confirmRazorpayPayment } from "@/actions/checkout";
@@ -242,7 +243,7 @@ export function MobileOrderDetailView({ order, shipments }: MobileOrderDetailVie
           <div>
             <h2 className="text-sm font-extrabold text-ink leading-none">{order.orderNo}</h2>
             <p className="text-xs text-ink/70 font-semibold mt-1.5 leading-none">
-              Placed {new Date(order.placedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+              Placed {new Date(order.placedAt).toLocaleDateString("en-IN", { timeZone: IST_ZONE, day: "numeric", month: "short", year: "numeric" })}
             </p>
           </div>
           <OrderStatusBadge status={order.status} />

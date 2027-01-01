@@ -5,15 +5,14 @@ import { PRODUCT_PHOTO, PRODUCT_PHOTO_SURFACE } from "@/lib/product-media";
 import { isLatePaid, LATE_PAYMENT_MESSAGE } from "@/lib/payment-window";
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
 import { OrderStatusBadge } from "@/components/account/order-status-badge";
 import { OrderActions } from "@/components/account/order-actions";
-import { PageLoader } from "@/components/page-loader";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
 import { lineLabel } from "@/lib/variant-label";
 import { OrderHelp } from "@/components/orders/order-help";
 import { canTrack, customerCancelState, etaLine, orderTotals, paymentLabel } from "@/lib/order-display";
@@ -41,12 +40,7 @@ interface OrderDetailSwitcherProps {
 }
 
 export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return <MobileOrderDetailView order={order} shipments={shipments} />;
@@ -74,7 +68,7 @@ export function OrderDetailSwitcher({ order, shipments }: OrderDetailSwitcherPro
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight">{order.orderNo}</h1>
             <p className="mt-1 text-sm font-semibold text-neutral-500">
-              Placed {new Date(order.placedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+              Placed {new Date(order.placedAt).toLocaleDateString("en-IN", { timeZone: IST_ZONE, day: "numeric", month: "long", year: "numeric" })}
             </p>
           </div>
           <OrderStatusBadge status={order.status} />

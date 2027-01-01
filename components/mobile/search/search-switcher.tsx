@@ -4,7 +4,6 @@ import React from "react";
 import { useSearchParams } from "next/navigation";
 import type { CatalogResult } from "@/lib/services/catalog";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
@@ -16,7 +15,6 @@ import { FilterSheet } from "@/components/shop/filter-sheet";
 import { SortSelect } from "@/components/shop/sort-select";
 import { CatalogGrid } from "@/components/shop/catalog-grid";
 import { Pagination } from "@/components/shop/pagination";
-import { PageLoader } from "@/components/page-loader";
 import { SearchCategoryChips } from "@/components/shop/search-category-chips";
 import { searchCategoryHref } from "@/lib/search-url";
 
@@ -43,14 +41,9 @@ export function SearchSwitcher({
   brands,
   closest,
 }: SearchSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
+  const { isMobile } = useNativeShell();
   const searchParams = useSearchParams();
   const hrefFor = (slug: string | null) => searchCategoryHref(new URLSearchParams(searchParams.toString()), slug);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
 
   if (isMobile) {
     return (

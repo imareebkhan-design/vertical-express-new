@@ -2,14 +2,12 @@
 
 import React from "react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
 import { AccountNav } from "@/components/account/account-nav";
 import { WalletView } from "@/components/account/wallet-view";
-import { PageLoader } from "@/components/page-loader";
 
 // Mobile Components
 import { MobileWalletView } from "@/components/mobile/account/mobile-wallet-view";
@@ -22,12 +20,7 @@ interface WalletSwitcherProps {
 }
 
 export function WalletSwitcher({ wallet, transactions }: WalletSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return <MobileWalletView balancePaise={wallet.balancePaise} transactions={transactions} />;

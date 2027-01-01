@@ -5,8 +5,7 @@ import { paiseToRupees } from "@/lib/money";
  * Structured data for the product and category pages.
  *
  * Built on the server and rendered by the page itself, not by the client
- * switchers: those render only a loader until the browser reports its screen
- * size, so JSON-LD placed inside them never reached the server HTML, and the
+ * switchers, so one copy serves both layouts: when it lived inside them the
  * mobile views carried none at all (found by the ISS-108 staging smoke check).
  */
 export function productJsonLd(product: ProductDetail) {
