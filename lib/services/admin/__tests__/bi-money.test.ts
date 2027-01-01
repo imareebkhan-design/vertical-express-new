@@ -32,6 +32,7 @@ async function order(opts: {
   placedAt?: Date;
   payments: Pay[];
   paymentMethod?: "razorpay" | "cod";
+  couponCode?: string;
 }) {
   /* 2 x ₹500 goods, ₹90 tax, ₹40 delivery, ₹30 off: ₹1,100 charged. */
   const o = await db.order.create({
@@ -40,6 +41,7 @@ async function order(opts: {
       userId,
       address: {},
       status: opts.status,
+      couponCode: opts.couponCode ?? null,
       paymentMethod: opts.paymentMethod ?? "razorpay",
       subtotalPaise: 100_000,
       taxPaise: 9_000,
@@ -181,6 +183,22 @@ test("the order filters reach the ledger figures too", async () => {
   assert.equal(none.finance.refundsPaise, 0);
   assert.equal(none.finance.cashFlowPaise, 0);
   assert.equal(none.sales.growthPct, 0, "the comparison period must apply the coupon filter too");
+});
+
+test("a coupon counts only on a paid order, and so does what it cost", async () => {
+  const code = `BI${randomUUID().slice(0, 6).toUpperCase()}`;
+  const made = [
+    await order({ status: "confirmed", couponCode: code, payments: [{ status: "captured" }] }),
+    await order({ status: "pending_payment", couponCode: code, payments: [{ status: "created" }] }),
+    await order({ status: "cancelled", couponCode: code, payments: [{ status: "created" }] }),
+  ];
+  const { customers, marketing } = await report();
+  assert.equal(customers.couponUsageCount, 1);
+  assert.deepEqual(marketing.coupons, [{ code, count: 1, discountPaise: 3_000 }]);
+  const ids = made.map((o) => o.id);
+  await db.payment.deleteMany({ where: { orderId: { in: ids } } });
+  await db.orderItem.deleteMany({ where: { orderId: { in: ids } } });
+  await db.order.deleteMany({ where: { id: { in: ids } } });
 });
 
 test("customer type filters both sales and ledger money", async () => {

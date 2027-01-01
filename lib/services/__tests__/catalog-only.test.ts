@@ -7,7 +7,6 @@ import { getProductBySlug, listProducts } from "../catalog";
 import { getSuggestions } from "../search";
 import { createProductEnquiry } from "../product-enquiries";
 import { catalogOnlyReason, unpublishableReason } from "../admin/publish-guard";
-import { CATEGORY_TAX_CONFIGS } from "../tax";
 import { catalogListingWhere } from "@/lib/catalog-policy";
 import { approveSyntheticProductForSale, createApprovedCatalogueFixture } from "../../../test-support/catalogue-fixtures";
 
@@ -76,9 +75,7 @@ async function product(s: string, status: "draft" | "catalog_only" | "published"
 }
 
 before(async () => {
-  // Isolated synthetic category uses the existing hardware tax configuration.
-  CATEGORY_TAX_CONFIGS[`co-cat-${tag}`] = CATEGORY_TAX_CONFIGS["general-hardware-tools"];
-  ids.categoryId = (await db.category.create({ data: { slug: `co-cat-${tag}`, name: `CO Category ${tag}` } })).id;
+  ids.categoryId = (await db.category.create({ data: { slug: `co-cat-${tag}`, name: `CO Category ${tag}`, hsnCode: "8205", gstRateBps: 1800 } })).id;
   ids.offCategoryId = (await db.category.create({ data: { slug: `co-off-${tag}`, name: `CO Off ${tag}`, isActive: false } })).id;
   ids.brandId = (await db.brand.create({ data: { slug: `co-brand-${tag}`, name: `CO Brand ${tag}` } })).id;
   await db.user.create({ data: { id: USER, phone: `+9198${String(Date.now()).slice(-8)}`, email: `co_${tag}@example.com` } });
@@ -96,7 +93,6 @@ before(async () => {
 });
 
 after(async () => {
-  delete CATEGORY_TAX_CONFIGS[`co-cat-${tag}`];
   const products = await db.product.findMany({ where: { slug: { startsWith: `co-${tag}-` } }, select: { id: true } });
   const productIds = products.map((p) => p.id);
   await db.cartItem.deleteMany({ where: { variant: { productId: { in: productIds } } } });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/prisma/generated/client/client";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { SEED_CATEGORY_TAX } from "@/prisma/seed-category-tax";
 import { setProductStatus } from "@/lib/services/admin/product-status";
 import { setBrandActive } from "@/lib/services/admin/brand-writes";
 import { setCategoryActive } from "@/lib/services/admin/categories";
@@ -43,7 +43,7 @@ before(async () => {
   ids.warehouse = (await db.warehouse.create({ data: { name: `HP ${tag}`, city: "Srinagar", pincode: "190001" } })).id;
 
   // A complete, reviewed offer under a HIDDEN brand, in a taxed category, still catalogue-only.
-  const tax = CATEGORY_TAX_CONFIGS[TAXED];
+  const tax = SEED_CATEGORY_TAX[TAXED];
   const p = await db.product.create({ data: {
     slug: slugs.published, title: `HP ${tag} drill`, status: "catalog_only", brandId: ids.brand, categoryId: ids.taxed,
     unitLabel: "per piece", deliverySpeed: "scheduled", ...identity, images: { create: approvedPhoto(slugs.published) },

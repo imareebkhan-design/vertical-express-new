@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Prisma } from "@/prisma/generated/client/client";
 import { recordAudit, type DbClient } from "@/lib/services/audit";
-import { CATEGORY_TAX_CONFIGS } from "@/lib/services/tax";
+import { CATEGORY_TAX_SELECT, categoryTax } from "@/lib/services/tax";
 import { sellableReasons } from "@/lib/services/admin/publish-guard";
 import { UAT_OPENING_ACTION } from "@/lib/services/admin/uat-inventory";
 import { QA_FIXTURE_APPROVER, QA_FIXTURE_BRAND_SLUG, QA_FIXTURE_PREFIX } from "@/lib/catalog/qa-fixture-ids";
@@ -76,9 +76,9 @@ export async function upsertQaCatalogue(client: Prisma.TransactionClient, wareho
   const results: QaCatalogueResult[] = [];
 
   for (const item of QA_CATALOGUE) {
-    const tax = CATEGORY_TAX_CONFIGS[item.categorySlug];
+    const category = await client.category.findUniqueOrThrow({ where: { slug: item.categorySlug }, select: { id: true, isActive: true, isBulk: true, ...CATEGORY_TAX_SELECT } });
+    const tax = categoryTax(category);
     if (!tax) throw new Error(`Category ${item.categorySlug} has no confirmed HSN/GST mapping`);
-    const category = await client.category.findUniqueOrThrow({ where: { slug: item.categorySlug }, select: { id: true, isActive: true, isBulk: true } });
     if (!category.isActive) throw new Error(`Category ${item.categorySlug} is inactive`);
     const deliverySpeed = category.isBulk ? "scheduled" : "express";
 
