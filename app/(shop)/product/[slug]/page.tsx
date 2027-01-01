@@ -54,8 +54,7 @@ export default async function ProductPage({ params }: PageProps) {
   if (!product) notFound();
 
   /* A product with no photograph shows its category's picture, and it is the
-     largest thing on the screen. The switcher draws it only after the scripts
-     run, so ask for it now. */
+     largest thing on the screen, so ask for it ahead of the page body. */
   if (product.images.every((i) => isGenericPlaceholder(i.url))) {
     const picture = categoryImage(product.categorySlug);
     if (picture) preload(picture.src, { as: "image", fetchPriority: "high" });
@@ -74,8 +73,6 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <>
-      {/* Server-rendered so crawlers see it on every surface; the switcher
-          renders only a loader until the client knows its screen size. */}
       <JsonLdScript data={productJsonLd(product)} />
       <ProductSwitcher
         product={product}

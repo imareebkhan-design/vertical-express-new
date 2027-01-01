@@ -101,7 +101,6 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
 
   return (
     <>
-      {/* Server-rendered: the switcher shows only a loader until hydration. */}
       <JsonLdScript data={categoryBreadcrumbJsonLd(category.name)} />
       <CategorySwitcher
         category={category}

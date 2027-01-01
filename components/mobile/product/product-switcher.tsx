@@ -3,7 +3,6 @@
 import React from "react";
 import type { ProductDetail, CatalogItem } from "@/lib/services/catalog";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
@@ -15,7 +14,6 @@ import { speedClassFor } from "@/components/ui/speed-chip";
 import { PincodeCheck } from "@/components/shop/pincode-check";
 import { CatalogGrid } from "@/components/shop/catalog-grid";
 import { RecentlyViewedTracker, RecentlyViewedSection } from "@/components/shop/recently-viewed";
-import { PageLoader } from "@/components/page-loader";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useOrderingOpen } from "@/components/shop/commerce-mode-provider";
@@ -31,13 +29,8 @@ interface ProductSwitcherProps {
 }
 
 export function ProductSwitcher({ product, related, boughtWith }: ProductSwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
+  const { isMobile } = useNativeShell();
   const orderingOpen = useOrderingOpen();
-
-  if (!ready) {
-    return <PageLoader />;
-  }
 
   if (isMobile) {
     return <MobileProductView product={product} related={related} boughtWith={boughtWith} />;

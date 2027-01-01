@@ -55,7 +55,6 @@ components/
   product-card.tsx        # Discount badge, prices, qty stepper, ADD
   floating-cart.tsx       # Springs in once cart has items
   welcome-popup.tsx       # One-time promo modal (sessionStorage)
-  page-loader.tsx         # Brand loading screen, slides away on load
   reveal.tsx              # Reveal / Stagger / StaggerItem scroll animations
   magnetic.tsx            # Magnetic hover wrapper for CTAs
   placeholder-image.tsx   # Accessible stand-in for proprietary imagery

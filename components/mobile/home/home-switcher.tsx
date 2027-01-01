@@ -4,7 +4,6 @@ import React from "react";
 import type { CatalogItem, listRooms } from "@/lib/services/catalog";
 import type { Category } from "@/prisma/generated/client/client";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 import { Navbar } from "@/components/sections/navbar";
 import { Hero } from "@/components/sections/hero";
@@ -14,7 +13,6 @@ import { Deals } from "@/components/sections/deals";
 import { OrderedMost } from "@/components/sections/ordered-most";
 import { ServicesBanner } from "@/components/sections/services-banner";
 import { Footer } from "@/components/sections/footer";
-import { PageLoader } from "@/components/page-loader";
 import { TrendingSrinagar } from "@/components/merchandising/trending-srinagar";
 import { DealOfTheDay } from "@/components/merchandising/deal-of-the-day";
 import type { DealProduct } from "@/lib/merchandising/deal";
@@ -38,12 +36,7 @@ interface HomeSwitcherProps {
 export function HomeSwitcher({ deals, featured, newArrivals, categories, directory, rooms, dealProduct }: HomeSwitcherProps) {
   /* Only categories the catalogue has open may be linked from merchandising. */
   const categoryNames = Object.fromEntries(categories.map((c) => [c.slug, c.name]));
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (isMobile) {
     return (

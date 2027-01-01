@@ -4,7 +4,6 @@ import React from "react";
 import type { Category } from "@/prisma/generated/client/client";
 import type { CatalogResult } from "@/lib/services/catalog";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
@@ -19,7 +18,6 @@ import { BrandStrip } from "@/components/shop/brand-strip";
 import { MostOrdered } from "@/components/shop/most-ordered";
 import type { CatalogItem } from "@/lib/services/catalog";
 import { FilterSheet } from "@/components/shop/filter-sheet";
-import { PageLoader } from "@/components/page-loader";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { CategoryComingSoon } from "@/components/shop/category-coming-soon";
 import type { DirectoryEntry } from "@/lib/category-directory";
@@ -50,12 +48,7 @@ type CategorySwitcherProps =
     };
 
 export function CategorySwitcher(props: CategorySwitcherProps) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
+  const { isMobile } = useNativeShell();
 
   if (props.comingSoon) {
     const { slug, comingSoon } = props;

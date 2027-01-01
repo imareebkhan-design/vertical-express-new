@@ -72,7 +72,7 @@ export function DealOfTheDay({
             ) : null}
           </div>
           {left ? (
-            <div className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-bold tabular-nums text-white/80" role="timer" aria-live="off">
+            <div className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-bold tabular-nums text-white/80" role="timer" aria-live="off" suppressHydrationWarning>
               <Clock className="size-3.5" aria-hidden />
               Ends in {left}
             </div>

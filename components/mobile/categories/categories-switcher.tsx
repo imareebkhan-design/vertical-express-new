@@ -4,12 +4,10 @@ import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import type { DirectoryGroup } from "@/lib/category-directory";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 
 // Web Components
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
-import { PageLoader } from "@/components/page-loader";
 import { CategoryTile } from "@/components/categories/category-tile";
 
 // Mobile Components
@@ -28,8 +26,7 @@ import { MobileCategoriesView } from "@/components/mobile/categories/mobile-cate
  * page lands on it.
  */
 export function CategoriesSwitcher({ directory }: { directory: DirectoryGroup[] }) {
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
+  const { isMobile } = useNativeShell();
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -45,10 +42,6 @@ export function CategoriesSwitcher({ directory }: { directory: DirectoryGroup[] 
       }))
       .filter((g) => g.categories.length > 0);
   }, [directory, activeFilter, searchQuery]);
-
-  if (!ready) {
-    return <PageLoader />;
-  }
 
   if (isMobile) {
     return <MobileCategoriesView directory={directory} />;

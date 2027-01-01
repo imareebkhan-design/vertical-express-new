@@ -2,18 +2,41 @@
 
 ## ISS-120 — Phones and desktops wait for scripts before any page content appears
 
-**Status:** OPEN (deferred: changes how every customer page renders).
+**Status:** FIXED on `claude/server-first-layout` (2 Jan 2027); not merged or deployed.
 **Severity:** P1 for slow connections. **Found:** 30 Dec 2026, performance measurement.
 
-Every `*-switcher.tsx` returns `PageLoader` until the browser has run the page's scripts and measured
-the screen, so the server's HTML carries no headings, products or prices. On an emulated phone (390 px,
-1.4 Mbit/s, 150 ms, 4x CPU slowdown) the loader shows at about 0.9 s and the first product at about
-4.0 s on home, category and product pages, before and after the December work alike. Search engines
-that do not run scripts see the loader and the JSON-LD only.
+Every `*-switcher.tsx` returned `PageLoader` until the browser had run the page's scripts and measured
+the screen, so the server's HTML carried no headings, products or prices.
 
-**Direction.** Choose the first layout on the server from the request (client hint or user agent), then
-correct it in the browser if it was wrong. Needs a cache decision, because the same URL would then have
-two versions.
+**Fix.** The root layout guesses phone or desktop from `Sec-CH-UA-Mobile`, else the user agent
+(`lib/first-layout.ts`, `lib/phone-request.ts`), and every switcher draws that layout on the server. The
+browser then measures the screen and redraws if the guess was wrong (`hooks/use-mobile-surface.ts`), so
+the HTML and hydration always agree. `PageLoader` is gone.
+
+**Result** (emulated phone: 390 px, 1.4 Mbit/s, 150 ms, 4x CPU slowdown; catalogue mode, local data):
+
+| Time to first product (product page: heading) | Before | Right guess | Wrong guess |
+|---|---|---|---|
+| Home | 4.0 s | 1.0 s | 1.0 s |
+| Category | 4.0 s | 1.0 s | 1.0 s |
+| Product | 4.0 s | 1.0 s | 1.5 s |
+
+Layout shift on those pages and search is 0 to 0.003. On a wrong guess (a desktop browser narrower than
+768 px) the largest image lands later than before: 5.0 s against 3.9 s on the product page.
+
+**Caching.** No change: every customer page was already rendered per request (`connection()` in
+`components/shop/category-nav-root.tsx`) and sent `private, no-store`, so one visitor's layout cannot
+reach another. If these pages are ever cached, the guess must be part of the cache key.
+
+**Native shell.** The app lock and onboarding are decided in the browser, after the server's HTML. An
+inline script (`lib/native/shell-cover.ts`) hides the page until they are. Checked in a browser with a
+simulated shell, not on a device.
+
+Tests: `components/mobile/__tests__/first-layout.test.tsx`, `lib/__tests__/phone-request.test.ts`.
+
+**Seen while checking, present before this change and not fixed here.** The cart and checkout pages shift
+(up to 0.63) on wide screens, when the loading skeleton gives way to the page. Opening the confirmation
+address of an order that is no longer `confirmed` redirects correctly but logs React error 310.
 
 ## ISS-119 — Checkout lost orders, hid shortages and changed the payment method
 

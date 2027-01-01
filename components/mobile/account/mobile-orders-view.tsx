@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, RefreshCw, ChevronRight, Package, Calendar } from "lucide-react";
 import { formatPaise } from "@/lib/money";
+import { IST_ZONE } from "@/lib/ist";
 import { ORDER_FILTERS, ordersHref, type OrderFilter } from "@/lib/order-filters";
 import { itemCountLabel } from "@/lib/order-display";
 import { triggerHaptic } from "@/lib/native/haptics";
@@ -144,6 +145,7 @@ export function MobileOrdersView({ initialOrders, initialPage, totalPages, filte
                       <Calendar className="size-3.5" />
                       <span>
                         {new Date(order.placedAt).toLocaleDateString("en-IN", {
+                          timeZone: IST_ZONE,
                           day: "numeric",
                           month: "short",
                         })}

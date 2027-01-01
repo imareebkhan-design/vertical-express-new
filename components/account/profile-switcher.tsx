@@ -3,12 +3,10 @@
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useNativeShell } from "@/components/mobile/native-shell-provider";
-import { useMobileSurface } from "@/hooks/use-mobile-surface";
 import { Navbar } from "@/components/sections/navbar";
 import { Footer } from "@/components/sections/footer";
 import { AccountNav } from "@/components/account/account-nav";
 import { ProfileForm } from "@/components/account/profile-form";
-import { PageLoader } from "@/components/page-loader";
 import { updateMyProfile, type EditableProfile } from "@/actions/profile";
 
 interface ProfileSwitcherProps {
@@ -21,10 +19,7 @@ interface ProfileSwitcherProps {
  *  phone-web one, like the other account pages. */
 export function ProfileSwitcher({ profile, phone, email }: ProfileSwitcherProps) {
   const router = useRouter();
-  const { isNative } = useNativeShell();
-  const { ready, isMobile } = useMobileSurface(isNative);
-
-  if (!ready) return <PageLoader />;
+  const { isMobile } = useNativeShell();
 
   const form = (
     <ProfileForm initial={profile} phone={phone} email={email} save={updateMyProfile} onSaved={() => router.refresh()} />
