@@ -64,6 +64,17 @@ test("production has no payment configuration at all", () => {
   for (const name of PAYMENT_VARIABLES) assert.ok(!merged.has(name), `${name} must not reach production`);
 });
 
+test("no production secret is referenced from the shared or staging file, under any variable name", () => {
+  // VX-01 (7 Nov 2026): a local edit added DATABASE_URL_PRODUCTION and
+  // CRON_SECRET_PRODUCTION to apphosting.yaml. The name-based check above missed it,
+  // and staging would have received production's database URL. Check secret ids.
+  for (const [file, map] of [["apphosting.yaml", shared], ["apphosting.staging.yaml", staging]] as const) {
+    for (const [name, entry] of map) {
+      if (entry.secret) assert.doesNotMatch(entry.secret, /production/, `${file}: ${name} reads a production secret`);
+    }
+  }
+});
+
 test("production reads its own database and cron secrets, never staging's", () => {
   assert.equal(merged.get("DATABASE_URL")?.secret, "database-url-production");
   assert.equal(merged.get("CRON_SECRET")?.secret, "cron-secret-production");
