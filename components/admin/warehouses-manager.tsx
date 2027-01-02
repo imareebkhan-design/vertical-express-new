@@ -120,7 +120,7 @@ export function WarehousesManager({ warehouses, save, setActive }: Props) {
                   {w.city} · <span className="tabular-nums">{w.pincode}</span>
                 </p>
               </div>
-              <StatusChip tone={w.isActive ? "ok" : "neutral"}>{w.isActive ? "Active" : "Switched off"}</StatusChip>
+              <StatusChip tone={w.isActive ? "ok" : "neutral"} className={w.isActive ? undefined : "text-ink-700"}>{w.isActive ? "Active" : "Switched off"}</StatusChip>
             </div>
             <p className="mt-2 text-[12px] font-semibold tabular-nums text-ink-700">
               Units: {w.use.unitsOnHand} · Delivery pincodes: {w.use.pincodes} · Open orders: {w.use.openOrders}

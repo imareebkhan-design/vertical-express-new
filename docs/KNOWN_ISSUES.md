@@ -10,8 +10,8 @@ placeholder would have shown everything as out of stock. Checkout takes the ware
 `is_active`, so a closed warehouse that kept its pincodes would have gone on taking orders.
 
 **Fix.** The fallback reads active warehouses only. A warehouse cannot be switched off while it supplies pincodes, holds
-units, has unfinished orders, or is the only place a listed product is stocked, and no pincode can be pointed at a closed
-one (`lib/services/admin/warehouses.ts`). A direct SQL change of `warehouses.is_active` bypasses this.
+units, has unfinished orders or shipments, or is the only place a listed product is stocked, and no pincode we deliver
+to can be pointed at a closed one (`lib/services/admin/warehouses.ts`). A direct SQL change of `warehouses.is_active` bypasses this.
 
 ## ISS-116 — Reports summed cancelled and unpaid orders, always showed ₹0 refunded, and invented a settlement figure
 

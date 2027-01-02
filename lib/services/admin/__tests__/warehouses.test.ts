@@ -120,6 +120,43 @@ test("a pincode moved to a warehouse as it closes never ends on a closed one", a
   }
 });
 
+test("a shipment still out holds its warehouse open, whatever the order says", async () => {
+  const w = await add();
+  const user = await db.user.create({ data: { id: randomUUID(), email: `zz-${randomUUID()}@example.test` } });
+  const order = await db.order.create({
+    data: {
+      orderNo: `ZZW${randomUUID().slice(0, 8)}`, userId: user.id, address: {}, paymentMethod: "cod", subtotalPaise: 100, totalPaise: 100,
+      status: "delivered", shipments: { create: { sequence: 1, speedClass: "scheduled", status: "out_for_delivery", warehouseId: w.id } },
+    },
+  });
+  cleanups.push(async () => { await db.order.delete({ where: { id: order.id } }); await db.user.delete({ where: { id: user.id } }); });
+
+  for (const status of ["delivered", "cancelled"] as const) {
+    await db.order.update({ where: { id: order.id }, data: { status } });
+    const r = await setWarehouseActive(w.id, false, ACTOR);
+    assert.ok(!r.ok && r.code === "IN_USE" && r.use.openOrders === 1, status);
+  }
+  await db.shipment.updateMany({ where: { orderId: order.id }, data: { status: "delivered" } });
+  assert.ok((await setWarehouseActive(w.id, false, ACTOR)).ok);
+});
+
+test("pincodes included as their warehouse closes are refused, never an unexplained failure", async () => {
+  const w = await add();
+  const city = await liveTestCityId();
+  cleanups.push(clearPins);
+  for (let i = 0; i < 12; i++) {
+    await clearPins();
+    await setWarehouseActive(w.id, true, ACTOR);
+    const [, included] = await Promise.all([
+      setWarehouseActive(w.id, false, ACTOR),
+      includePincodes(city, PINS, terms(w.id), randomUUID()),
+    ]);
+    const served = await db.serviceablePincode.count({ where: { warehouseId: w.id, isActive: true } });
+    assert.equal(served, included.ok ? PINS.length : 0, `round ${i}: all or none`);
+    assert.equal(await active(w.id), included.ok, `round ${i}`);
+  }
+});
+
 test("a shopper with no delivery address is shown the stock of an open warehouse", async () => {
   const w = await add();
   await db.warehouse.update({ where: { id: w.id }, data: { createdAt: new Date("2000-01-01") } });

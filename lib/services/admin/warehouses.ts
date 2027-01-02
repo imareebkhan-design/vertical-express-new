@@ -22,7 +22,7 @@ export interface WarehouseUse {
   /** Delivery pincodes supplied from here. */
   pincodes: number;
   unitsOnHand: number;
-  /** Orders not yet delivered or cancelled. */
+  /** Orders not finished, and finished ones with goods from here still to deliver or bring back. */
   openOrders: number;
   /** Products on sale or in the catalogue with no stock record at another open warehouse. */
   onlyStockedHere: number;
@@ -54,8 +54,14 @@ async function useOf(tx: Prisma.TransactionClient, id: string): Promise<Warehous
     tx.inventory.aggregate({ where: { warehouseId: id }, _sum: { qtyOnHand: true } }),
     tx.order.count({
       where: {
-        status: { notIn: ["delivered", "cancelled", "refund_initiated", "refunded"] },
-        OR: [{ warehouseId: id }, { shipments: { some: { warehouseId: id } } }],
+        OR: [
+          {
+            status: { notIn: ["delivered", "cancelled", "refund_initiated", "refunded"] },
+            OR: [{ warehouseId: id }, { shipments: { some: { warehouseId: id } } }],
+          },
+          /* The order's own status can read finished while one of its shipments is not. */
+          { shipments: { some: { warehouseId: id, status: { in: ["pending", "packed", "out_for_delivery"] } } } },
+        ],
       },
     }),
     /* Listings hide a product when an active pack has no record at an active

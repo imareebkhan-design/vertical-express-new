@@ -362,10 +362,15 @@ export async function includePincodes(
       result.skippedExcluded.push(pincode);
       continue;
     }
-    const r = await savePincode({ pincode, cityId, isActive: true, ...terms }, actorId);
-    if (r.created) result.created++;
-    else if (r.changed) result.updated++;
-    else result.unchanged++;
+    /* The warehouse can close after the check above. Only before the first row:
+       once one pincode points at it, it cannot be switched off. */
+    const refused = await refuseClosed(async () => {
+      const r = await savePincode({ pincode, cityId, isActive: true, ...terms }, actorId);
+      if (r.created) result.created++;
+      else if (r.changed) result.updated++;
+      else result.unchanged++;
+    });
+    if (refused) return { ok: false, reason: "invalid", message: refused };
   }
   return { ok: true, value: result };
 }
