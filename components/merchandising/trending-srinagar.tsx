@@ -37,7 +37,7 @@ export function TrendingSrinagar({
   return (
     <section
       aria-labelledby="trending-srinagar"
-      className={compact ? "ve-reveal pt-6" : "ve-reveal mx-auto max-w-[1200px] px-6 pt-14"}
+      className={compact ? "pt-6" : "mx-auto max-w-[1200px] px-6 pt-14"}
     >
       <h2
         id="trending-srinagar"

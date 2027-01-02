@@ -5,7 +5,7 @@ export const SERVICES_SITE_URL = "https://verticalconstruction.in";
 /** One line about the services site, and the way there. */
 export function ServicesBanner() {
   return (
-    <section aria-labelledby="services-banner-heading" className="ve-reveal pt-14">
+    <section aria-labelledby="services-banner-heading" className="pt-14">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex flex-col gap-5 rounded-[28px] bg-amber-soft px-8 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <div>
