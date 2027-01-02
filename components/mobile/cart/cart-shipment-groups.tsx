@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Trash2 } from "lucide-react";
 import { SpeedChip } from "@/components/ui/speed-chip";
 import { formatPaise } from "@/lib/money";
+import { cartStockNote } from "@/lib/checkout-fulfilment";
 import type { CartShipment } from "@/lib/cart-shipments";
 import type { CartLine } from "@/lib/services/cart";
 
@@ -90,6 +91,7 @@ export function CartShipmentGroups({
                     <p className="mt-0.5 text-[10px] font-semibold leading-none text-ink/40">
                       Unit price: {formatPaise(line.unitPricePaise)}
                     </p>
+                    {cartStockNote(line) && <p className="mt-1.5 text-[11px] font-bold leading-tight text-danger">{cartStockNote(line)}</p>}
                   </div>
 
                   <div className="mt-2 flex items-center justify-between gap-2">

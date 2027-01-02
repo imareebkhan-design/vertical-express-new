@@ -20,6 +20,7 @@ test("with no delivery channel configured, a notification reports not sent", asy
     console.info = original;
   }
   assert.ok(logs.some((l) => /not sent/i.test(l)), logs.join("\n"));
+  assert.ok(logs.every(line => !line.includes("u-1")), "no customer identifier in undelivered notification logs");
   assert.ok(!logs.some((l) => /dispatching/i.test(l)), "the log must not claim a dispatch");
 });
 

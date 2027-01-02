@@ -36,6 +36,10 @@ const quote = (unavailableLines: string[]): CheckoutTotals => ({
   expressChosen: false, discountPaise: 0, couponDeliveryWaivedPaise: 0, couponRejection: null, taxPaise: 3036,
   gst: { ratePct: 18, hsn: "8536", taxPaise: 3036, cgstPaise: 1518, sgstPaise: 1518, igstPaise: 0, intraState: true },
   totalPaise: 19900, etaMinutes: 60, serviceable: true, codAllowed: false, placeOfSupplyState: "Jammu & Kashmir", unavailableLines,
+  unavailableItems: unavailableLines.map(title => ({
+    itemId: LINE.itemId, variantId: LINE.variantId, title, variantName: LINE.variantName,
+    unitLabel: LINE.unitLabel, requested: LINE.qty, available: 0,
+  })),
 });
 
 function setup() {
@@ -68,7 +72,7 @@ const settle = async () => { for (let i = 0; i < 4; i++) await act(async () => {
 test("an address whose warehouse cannot supply the cart says so and cannot be placed; choosing one that can re-enables it", async () => {
   const h = setup();
   await settle();
-  assert.match(document.body.textContent ?? "", /QA TEST ITEM isn't in stock for delivery to 110054/);
+  assert.match(document.body.textContent ?? "", /QA TEST ITEM \(QA unit\) isn't in stock for delivery to 110054/);
   assert.equal(placeButton().disabled, true, "no 'Place order' for an address that cannot be fulfilled");
   await act(async () => { fireEvent.click(placeButton()); });
   assert.equal(h.placed.length, 0);

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
 import { formatPaise } from "@/lib/money";
+import { cartStockNote } from "@/lib/checkout-fulfilment";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shop/empty-state";
 import { CartLoading } from "@/components/shop/cart-loading";
@@ -123,6 +124,7 @@ export function CartView() {
                       >
                         {line.title}
                       </Link>
+                      {cartStockNote(line) && <p className="mt-1 text-xs font-bold text-danger">{cartStockNote(line)}</p>}
                     </div>
                     <button
                       onClick={() => removeItem(line.itemId)}

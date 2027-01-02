@@ -34,7 +34,7 @@ export function DealOfTheDay({
     return () => window.clearInterval(t);
   }, [ticking]);
 
-  const wrap = compact ? "ve-reveal px-4 pt-6" : "ve-reveal mx-auto max-w-[1200px] px-6 pt-16";
+  const wrap = compact ? "px-4 pt-6" : "mx-auto max-w-[1200px] px-6 pt-16";
 
   /* No approved deal: the section is simply absent. A "coming soon" panel is
      a promise taking up space on a shopping page. */

@@ -24,7 +24,7 @@ billing, not this API.)
 | GET | `/api/v1/serviceability/:pincode` | none | — | `{serviceable, etaMinutes, deliveryFeePaise, codAllowed}` | 400 |
 | POST | `/api/v1/cart/items` | Bearer | `{variantId, qty}` | `CartSummary` | 400, 401, 404, 409 |
 | GET | `/api/v1/cart` | Bearer | — | `CartSummary` | 401 |
-| PATCH | `/api/v1/cart/items/:itemId` | Bearer | `{qty}` (0 removes) | `{summary, adjustment?}` — `adjustment` when clamped to stock | 400, 401, 404 |
+| PATCH | `/api/v1/cart/items/:itemId` | Bearer | `{qty, pincode?}` (0 removes; `pincode` = the chosen delivery site) | `{summary, adjustment?}` — `adjustment` when clamped to stock | 400, 401, 404 |
 | DELETE | `/api/v1/cart/items/:itemId` | Bearer | — | `CartSummary` | 401 |
 | GET | `/api/v1/addresses` | Bearer | — | caller's addresses | 401 |
 | POST | `/api/v1/addresses` | Bearer | address (`addressInputSchema`) | `{id, serviceable}` | 400 (`field`), 401 |

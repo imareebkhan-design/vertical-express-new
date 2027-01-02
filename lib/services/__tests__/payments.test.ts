@@ -322,3 +322,17 @@ test("boot: an unknown COMMERCE_MODE refuses to boot", () => {
   setEnv("COMMERCE_MODE", "catalog");
   assert.throws(() => assertBootConfig(), /Invalid COMMERCE_MODE/);
 });
+
+test("production boot requires explicit commerce mode before gateway selection", () => {
+  setEnv("VE_DEPLOY_ENV", "production");
+  setEnv("NODE_ENV", "production");
+  setEnv("PAYMENT_GATEWAY", undefined);
+  for (const value of [undefined, "", "invalid"]) {
+    setEnv("COMMERCE_MODE", value);
+    assert.throws(() => assertBootConfig(), /COMMERCE_MODE/);
+  }
+  setEnv("COMMERCE_MODE", "catalogue");
+  assert.doesNotThrow(() => assertBootConfig());
+  setEnv("COMMERCE_MODE", "transactional");
+  assert.throws(() => assertBootConfig(), PaymentConfigError);
+});

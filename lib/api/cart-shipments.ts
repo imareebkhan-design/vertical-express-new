@@ -19,7 +19,8 @@ export function withShipments(summary: Awaited<ReturnType<typeof getCartSummary>
     ...summary,
     orderingOpen: orderingOpen(),
     shipments: planShipments(
-      summary.lines.map((l) => ({ ref: l.itemId, qty: l.qty, categoryIsBulk: l.categoryIsBulk, deliverySpeed: l.deliverySpeed }))
+      /* Only what will be delivered: checkout never puts an unavailable line in a shipment. */
+      summary.lines.filter((l) => l.inStock).map((l) => ({ ref: l.itemId, qty: l.qty, categoryIsBulk: l.categoryIsBulk, deliverySpeed: l.deliverySpeed }))
     ).map((s) => ({ sequence: s.sequence, speedClass: s.speedClass, itemIds: s.lines.map((l) => l.ref) })),
   };
 }
