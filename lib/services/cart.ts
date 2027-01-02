@@ -119,8 +119,9 @@ export async function resolveWarehouseId(userId: string | null): Promise<string>
     }
   }
 
-  // Fallback to first available warehouse
+  // Fallback to the first open warehouse. One that is switched off holds no stock to show.
   const fallback = await db.warehouse.findFirst({
+    where: { isActive: true },
     orderBy: { createdAt: "asc" },
     select: { id: true },
   });

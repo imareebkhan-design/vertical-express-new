@@ -1,5 +1,18 @@
 # Known Issues — Vertical Express
 
+## ISS-121 — A switched-off warehouse could still set what shoppers see and take orders
+
+**Status:** FIXED on `claude/warehouse-admin` (P1-15, 2 Jan 2027); review pending. Found while building the warehouse screen.
+**Severity:** P2. Not reachable from the console before, because nothing there could switch a warehouse off.
+
+A shopper with no delivery address was shown the stock of the oldest warehouse, active or not, so switching off the
+placeholder would have shown everything as out of stock. Checkout takes the warehouse from the pincode without reading
+`is_active`, so a closed warehouse that kept its pincodes would have gone on taking orders.
+
+**Fix.** The fallback reads active warehouses only. A warehouse cannot be switched off while it supplies pincodes, holds
+units, has unfinished orders or shipments, or is the only place a listed product is stocked, and no pincode we deliver
+to can be pointed at a closed one (`lib/services/admin/warehouses.ts`). A direct SQL change of `warehouses.is_active` bypasses this.
+
 ## ISS-116 — Reports summed cancelled and unpaid orders, always showed ₹0 refunded, and invented a settlement figure
 
 **Status:** FIXED on `claude/reports-paid-figures` (roadmap C-8, money figures; 16 Nov 2026); review pending.

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { recordAudit } from "@/lib/services/audit";
+import { WarehouseClosedError, requireOpenWarehouse } from "./warehouses";
 import type { PincodeRow } from "@/lib/serviceability-csv";
 
 /**
@@ -64,6 +65,8 @@ export async function savePincode(
   actorId: string
 ): Promise<{ created: boolean; changed: boolean }> {
   return db.$transaction(async (tx) => {
+    /* Throws WarehouseClosedError. An excluded pincode may keep a closed one. */
+    if (edit.isActive) await requireOpenWarehouse(tx, edit.warehouseId);
     const existing = await tx.serviceablePincode.findUnique({
       where: { pincode: edit.pincode },
       select: {
@@ -111,6 +114,17 @@ export async function savePincode(
 
     return { created: !existing, changed: true };
   });
+}
+
+/** Run a write; the reason in words if its warehouse is switched off, else null. */
+async function refuseClosed(write: () => Promise<unknown>): Promise<string | null> {
+  try {
+    await write();
+    return null;
+  } catch (e) {
+    if (e instanceof WarehouseClosedError) return e.message;
+    throw e;
+  }
 }
 
 export interface BulkResult {
@@ -174,7 +188,8 @@ export async function bulkSavePincodes(
 
   const result: BulkResult = { created: 0, updated: 0, unchanged: 0 };
 
-  await db.$transaction(async (tx) => {
+  const closed = await refuseClosed(() => db.$transaction(async (tx) => {
+    for (const id of new Set(resolved.filter((e) => e.isActive).map((e) => e.warehouseId)).values()) await requireOpenWarehouse(tx, id);
     for (const edit of resolved) {
       const existing = await tx.serviceablePincode.findUnique({
         where: { pincode: edit.pincode },
@@ -223,7 +238,8 @@ export async function bulkSavePincodes(
       if (existing) result.updated++;
       else result.created++;
     }
-  });
+  }));
+  if (closed) return { ok: false, error: closed };
 
   return { ok: true, result };
 }
@@ -316,8 +332,9 @@ export async function includePincodes(
   if (list.length === 0) return { ok: false, reason: "invalid", message: "Add at least one pincode" };
   const city = await db.serviceCity.findUnique({ where: { id: cityId }, select: { id: true } });
   if (!city) return { ok: false, reason: "not_found", message: "City not found" };
-  const wh = await db.warehouse.findUnique({ where: { id: terms.warehouseId }, select: { id: true } });
-  if (!wh) return { ok: false, reason: "invalid", message: "Pick a warehouse" };
+  /* Before the loop, so a closed warehouse refuses the whole list rather than its first row. */
+  const closed = await refuseClosed(() => db.$transaction((tx) => requireOpenWarehouse(tx, terms.warehouseId)));
+  if (closed) return { ok: false, reason: "invalid", message: closed };
   const elsewhere = await db.serviceablePincode.findMany({
     where: { pincode: { in: list }, NOT: { cityId } },
     select: { pincode: true, city: { select: { name: true } } },
@@ -345,10 +362,15 @@ export async function includePincodes(
       result.skippedExcluded.push(pincode);
       continue;
     }
-    const r = await savePincode({ pincode, cityId, isActive: true, ...terms }, actorId);
-    if (r.created) result.created++;
-    else if (r.changed) result.updated++;
-    else result.unchanged++;
+    /* The warehouse can close after the check above. Only before the first row:
+       once one pincode points at it, it cannot be switched off. */
+    const refused = await refuseClosed(async () => {
+      const r = await savePincode({ pincode, cityId, isActive: true, ...terms }, actorId);
+      if (r.created) result.created++;
+      else if (r.changed) result.updated++;
+      else result.unchanged++;
+    });
+    if (refused) return { ok: false, reason: "invalid", message: refused };
   }
   return { ok: true, value: result };
 }
@@ -357,13 +379,14 @@ export async function includePincodes(
 export async function setPincodeIncluded(pincode: string, isActive: boolean, actorId: string): Promise<AreaResult> {
   const row = await db.serviceablePincode.findUnique({ where: { pincode } });
   if (!row) return { ok: false, reason: "not_found", message: `${pincode} is not in any city` };
-  await savePincode(
+  const closed = await refuseClosed(() => savePincode(
     {
       pincode, cityId: row.cityId, area: row.area, warehouseId: row.warehouseId, etaMinutes: row.etaMinutes,
       deliveryFeePaise: row.deliveryFeePaise, codAllowed: row.codAllowed, isActive,
     },
     actorId
-  );
+  ));
+  if (closed) return { ok: false, reason: "invalid", message: closed };
   return { ok: true, value: null };
 }
 
